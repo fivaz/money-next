@@ -18,11 +18,19 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 
 	const dateInput = useRef<HTMLInputElement>(null);
 
-	const formattedDate = useMemo(() => {
+	const desktopFormattedDate = useMemo(() => {
 		if (isSameYear(date, new Date())) {
-			return format(date, 'dd MMMM'); // e.g., "March"
+			return format(date, 'dd MMMM'); // e.g., "01 March"
 		} else {
-			return format(date, 'dd.MM.yyyy'); // e.g., "March, 2025"
+			return format(date, 'dd.MM.yyyy'); // e.g., "01.03.2025"
+		}
+	}, [date]);
+
+	const mobileFormattedDate = useMemo(() => {
+		if (isSameYear(date, new Date())) {
+			return format(date, 'dd.MM'); // e.g., "01.01"
+		} else {
+			return format(date, 'dd.MM.yy'); // e.g., "01.03.25"
 		}
 	}, [date]);
 
@@ -81,7 +89,8 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 				className="flex h-11 items-center gap-2 border-y border-gray-300 bg-white text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-gray-500 focus:relative md:h-9 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
 			>
 				<Calendar1Icon className="size-4" aria-hidden="true" />
-				{formattedDate}
+				<span className="hidden md:block">{desktopFormattedDate}</span>
+				<span className="block md:hidden">{mobileFormattedDate}</span>
 			</button>
 			<input
 				ref={dateInput}

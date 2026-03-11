@@ -10,7 +10,7 @@
 		"tsc": "tsc --noEmit --watch",
 		"types": "pnpm dlx openapi-typescript http://localhost:8080/v3/api-docs -o types/backend.d.ts",
 		"format": "prettier --write . && eslint --fix .",
-		"generate-pwa-assets": "pwa-assets-generator"
+		"generate-pwa-assets": "pwa-asset-generator"
 	},
 	"dependencies": {
 		"@base-ui-components/react": "1.0.0-beta.0",
