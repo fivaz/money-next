@@ -1,6 +1,5 @@
 'use client';
 
-import { DisclosureButton } from '@headlessui/react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { navLinks } from '@/lib/const';
@@ -24,9 +23,8 @@ export default function NavLinks({ mobile = false }: NavLinksProps) {
 			className={mobile ? 'space-y-1 pt-2 pb-3' : 'hidden sm:-my-px sm:ml-6 sm:flex sm:space-x-8'}
 		>
 			{navLinks.map((navLink) => (
-				<DisclosureButton
+				<Link
 					key={navLink.name}
-					as={Link}
 					href={`${navLink.path}?${params.toString()}`}
 					aria-current={isCurrent(navLink.path) ? 'page' : undefined}
 					className={clsx(
@@ -39,7 +37,7 @@ export default function NavLinks({ mobile = false }: NavLinksProps) {
 					)}
 				>
 					{navLink.name}
-				</DisclosureButton>
+				</Link>
 			))}
 		</div>
 	);

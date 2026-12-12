@@ -53,6 +53,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+	viewportFit: 'cover',
 	themeColor: [
 		{ media: '(prefers-color-scheme: light)', color: 'oklch(85.2% 0.199 91.936)' },
 		{ media: '(prefers-color-scheme: dark)', color: 'oklch(82.8% 0.189 84.429)' },

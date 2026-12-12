@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
 import Navbar from '@/components/Navbar/Navbar';
 import TimezoneInitializer from '@/components/TimezoneInitializer';
+import MobileTabBar from '@/components/Navbar/MobileTabBar';
+import { Suspense } from 'react';
 
 export default function Layout({
 	children,
@@ -14,7 +16,12 @@ export default function Layout({
 			</header>
 
 			<TimezoneInitializer />
-			<main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+			<main className="mx-auto max-w-7xl px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-8 lg:px-8">
+				{children}
+			</main>
+			<Suspense>
+				<MobileTabBar />
+			</Suspense>
 		</>
 	);
 }

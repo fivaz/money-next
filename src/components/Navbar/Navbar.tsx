@@ -1,5 +1,4 @@
 import Tooltip from '@/components/Tooltip';
-import NavbarDisclosure from '@/components/Navbar/NavbarDisclosure';
 import Logo from '@/components/Logo';
 import ServerBalanceViewer from '@/components/Navbar/balance-viewer/BalanceViewer';
 import BalanceViewerSkeleton from '@/components/Navbar/balance-viewer/BalanceViewerSkeleton';
@@ -8,15 +7,16 @@ import NavLinks from '@/components/Navbar/NavLinks';
 import DarkMode from '@/components/Navbar/DarkMode';
 import { Skeleton } from '@/components/Skeleton';
 import ProfileDropdown from '@/components/Navbar/ProfileDropdown/ProfileDropdown';
+import MobileProfile from '@/components/Navbar/MobileProfile';
 export default function Navbar() {
 	const commitHash = `current commit: ${process.env.NEXT_PUBLIC_COMMIT_HASH || 'unknown'}`;
 
 	return (
-		<nav className="bg-white shadow-xs dark:bg-gray-800">
-			<NavbarDisclosure>
+		<nav className="bg-white pt-[env(safe-area-inset-top)] shadow-xs dark:bg-gray-800">
+			<>
 				<div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-					<div className="mr-12 flex h-16 justify-between sm:mr-0">
-						<div className="flex">
+					<div className="flex h-16 justify-between gap-2">
+						<div className="flex min-w-0">
 							<Tooltip message={commitHash}>
 								<Logo className="size-10 self-center" />
 							</Tooltip>
@@ -24,7 +24,7 @@ export default function Navbar() {
 								<NavLinks />
 							</Suspense>
 						</div>
-						<div className="flex">
+						<div className="flex min-w-0">
 							<Suspense fallback={<BalanceViewerSkeleton />}>
 								<ServerBalanceViewer />
 							</Suspense>
@@ -33,10 +33,11 @@ export default function Navbar() {
 								<DarkMode />
 								<ProfileDropdown />
 							</div>
+							<MobileProfile />
 						</div>
 					</div>
 				</div>
-			</NavbarDisclosure>
+			</>
 		</nav>
 	);
 }
