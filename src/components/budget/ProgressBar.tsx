@@ -29,19 +29,18 @@ export default function ProgressBar({ budget, transactions }: ProgressBarProps) 
 	const amount = budget.amount + (budget.accumulativeAmount || 0);
 
 	// Calculate actual percentage (can exceed 100%)
-	const actualPercentage = Math.round((Math.abs(totalSpent) / amount) * 100);
+	const actualPercentage = amount > 0 ? Math.round((Math.abs(totalSpent) / amount) * 100) : null;
 
 	// Calculate progress percentage for bar width (capped at 100%)
-	const progressPercentage = Math.min(actualPercentage, 100);
+	const progressPercentage =
+		actualPercentage === null ? (totalSpent ? 100 : 0) : Math.min(actualPercentage, 100);
 
 	// Determine progress bar color based on if budget is exceeded
-	const progressColor = Math.abs(totalSpent) > amount ? 'bg-red-500' : 'bg-yellow-500';
+	const exceeded = Math.abs(totalSpent) > amount;
+	const progressColor = exceeded ? 'bg-red-600' : 'bg-yellow-500';
 
 	return (
-		<div
-			className="flex items-center gap-2"
-			onClick={() => console.log('progressPercentage', progressPercentage)}
-		>
+		<div className="flex items-center gap-2">
 			<div className="relative h-3 flex-1 rounded-full bg-gray-200">
 				<div
 					className={clsx(
@@ -49,23 +48,27 @@ export default function ProgressBar({ budget, transactions }: ProgressBarProps) 
 						progressColor,
 					)}
 					style={{ width: `${progressPercentage}%` }}
-				>
-					{progressPercentage >= 5 && (
-						<span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-stone-600">
-							{actualPercentage}%
-						</span>
-					)}
-				</div>
+				></div>
 				<div
 					className="absolute top-0 h-full border-l-2 border-dashed border-red-400"
 					style={{ left: `${dayOfMonthPercentage}%` }}
 				/>
-				{progressPercentage < 5 && (
-					<span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-gray-600">
-						{actualPercentage}%
-					</span>
-				)}
 			</div>
+			<span
+				className={clsx(
+					'shrink-0 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums',
+					exceeded
+						? 'bg-red-700 text-white dark:bg-red-600'
+						: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-900 dark:text-yellow-100',
+				)}
+				aria-label={
+					actualPercentage === null
+						? 'Budget percentage unavailable'
+						: `${actualPercentage}% of budget used`
+				}
+			>
+				{actualPercentage === null ? '—' : `${actualPercentage}%`}
+			</span>
 			<Text className="text-gray-600">
 				<Tooltip
 					message={`${formatMoney(amount)} - ${formatMoney(totalSpent)} = ${formatMoney(amount + totalSpent, true)}`}
