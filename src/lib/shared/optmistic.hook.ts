@@ -30,7 +30,7 @@ export function useOptimisticList<I extends { id: number }>({
 				let updated: I[];
 				switch (action.type) {
 					case 'add':
-						updated = [action.item, ...current];
+						updated = [...current, action.item];
 						break;
 					case 'delete':
 						updated = current.filter((item) => item.id !== action.id);

@@ -33,7 +33,7 @@ export function AccountListProvider({
 		const optimisticAccount: Account = { ...data, id: tempId };
 
 		const previousAccounts = accounts;
-		setAccounts((prev) => [optimisticAccount, ...prev]);
+		setAccounts((prev) => [...prev, optimisticAccount]);
 
 		try {
 			const created = await createAccountAction(data);
