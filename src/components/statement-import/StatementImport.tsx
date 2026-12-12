@@ -19,6 +19,8 @@ import {
 import Button from '@/components/Button';
 import { usePrompt } from '@/components/Prompt/PromptContext';
 import { Dialog, DialogTitle } from '@/components/base/dialog';
+import { Listbox, ListboxOption } from '@/components/base/listbox';
+import IconView from '@/components/icon-picker/IconView';
 import type { Account } from '@/lib/account/account.model';
 import { statementPositions } from '@/lib/statement-import/statement-order';
 import {
@@ -599,33 +601,39 @@ export default function StatementImport({ accounts }: { accounts: Account[] }) {
 															</span>
 														) : row.debit ? (
 															<>
-																<label className="sr-only" htmlFor={`import-budget-${i}`}>
-																	Budget for {row.description}, {row.date}
-																</label>
-																<span className="relative block">
-																	<select
-																		id={`import-budget-${i}`}
-																		className={`${field} appearance-none pr-8`}
-																		value={row.budgetId}
-																		disabled={!row.selected || busy}
-																		onChange={(e) =>
-																			update(i, {
-																				budgetId: e.target.value,
-																				budgetSuggested: false,
-																			})
-																		}
-																	>
-																		<option value="">No budget</option>
-																		{budgets
-																			.filter((budget) => active(budget, row.date))
-																			.map((budget) => (
-																				<option key={budget.id} value={budget.id}>
-																					{budget.name}
-																				</option>
-																			))}
-																	</select>
-																	<ChevronDown className="pointer-events-none absolute top-3 right-2 size-4 text-gray-500" />
-																</span>
+																<Listbox
+																	aria-label={`Budget for ${row.description}, ${row.date}`}
+																	value={row.budgetId}
+																	disabled={!row.selected || busy}
+																	onChange={(budgetId: string) =>
+																		update(i, { budgetId, budgetSuggested: false })
+																	}
+																>
+																	<ListboxOption value="" className="flex gap-2">
+																		<IconView
+																			name=""
+																			className="size-4 shrink-0"
+																			aria-hidden="true"
+																		/>
+																		<span className="truncate">No budget</span>
+																	</ListboxOption>
+																	{budgets
+																		.filter((budget) => active(budget, row.date))
+																		.map((budget) => (
+																			<ListboxOption
+																				key={budget.id}
+																				value={String(budget.id)}
+																				className="flex gap-2"
+																			>
+																				<IconView
+																					name={budget.icon}
+																					className="size-4 shrink-0"
+																					aria-hidden="true"
+																				/>
+																				<span className="truncate">{budget.name}</span>
+																			</ListboxOption>
+																		))}
+																</Listbox>
 																{row.budgetSuggested && (
 																	<p className="mt-1 text-xs text-gray-500">
 																		Matched to past transactions
