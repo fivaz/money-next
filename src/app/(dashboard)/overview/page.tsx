@@ -23,18 +23,17 @@ export default async function OverviewPage({ searchParams }: Props) {
 	} catch {
 		periods = overviewMonths(today);
 	}
-	const [allocations, monthlyTransactions] = await Promise.all([
+	const [allocations, transactions]: [
+		{ id: number; name: string; amount: number }[],
+		OverviewTransaction[],
+	] = await Promise.all([
 		fetchAPI(`budgets?asOf=${periods[periods.length - 1].cutoff}`, { cache: 'no-store' }),
-		Promise.all(
-			periods.map(async ({ month, cutoff }) => {
-				const transactions: OverviewTransaction[] = await fetchAPI(`transactions?asOf=${cutoff}`, {
-					cache: 'no-store',
-				});
-				return { month, transactions };
-			}),
+		fetchAPI(
+			`transactions/overview?from=${periods[0].month}-01&through=${periods[periods.length - 1].end}`,
+			{ cache: 'no-store' },
 		),
 	]);
-	const summary = summarizeMonths(monthlyTransactions);
+	const summary = summarizeMonths(transactions, periods, timezone);
 	return (
 		<section className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-4">

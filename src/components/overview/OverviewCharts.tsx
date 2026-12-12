@@ -52,15 +52,18 @@ const card =
 
 export default function OverviewCharts({
 	months,
+	budgetMonths,
 	categories,
 	allocations,
 }: {
 	months: OverviewMonth[];
+	budgetMonths: OverviewMonth[];
 	categories: BudgetCategory[];
 	allocations: { id: number; name: string; amount: number }[];
 }) {
 	const [range, setRange] = useState<(typeof ranges)[number]>(6);
 	const visible = months.slice(-range);
+	const visibleBudgets = budgetMonths.slice(-range);
 	const labels = visible.map((item) => monthLabel(item.month));
 	const totals = visible.reduce(
 		(acc, month) => ({
@@ -71,7 +74,7 @@ export default function OverviewCharts({
 		{ income: 0, expense: 0, delta: 0 },
 	);
 	const usedCategories = categories.filter((category) =>
-		visible.some((month) => (month.budgets[category.id] || 0) > 0),
+		visibleBudgets.some((month) => (month.budgets[category.id] || 0) > 0),
 	);
 	const planned = allocations.filter((budget) => budget.amount > 0);
 	const hasData = visible.some((month) => month.income || month.expense);
@@ -146,7 +149,7 @@ export default function OverviewCharts({
 		labels,
 		datasets: usedCategories.map((category) => ({
 			label: category.name,
-			data: visible.map((month) => month.budgets[category.id] || 0),
+			data: visibleBudgets.map((month) => month.budgets[category.id] || 0),
 			backgroundColor:
 				palette[categories.findIndex((item) => item.id === category.id) % palette.length],
 			borderRadius: 3,
@@ -257,7 +260,8 @@ export default function OverviewCharts({
 					Spending by budget
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Monthly expenses grouped by budget, including transactions without one.
+					Monthly expenses grouped by budget, using reference dates when available. Includes
+					transactions without a budget.
 				</p>
 				{usedCategories.length ? (
 					<div className="mt-4 h-80 sm:h-96">
@@ -330,8 +334,8 @@ export default function OverviewCharts({
 			</details>
 			<p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
 				Includes paid and unpaid transactions. Transfers between accounts are excluded. Recurring
-				transactions are counted in each applicable month; the final month runs through the selected
-				date.
+				transactions are counted in each applicable month. Cash flow ends on the selected date;
+				budget spending covers complete months, as on the Budgets page.
 			</p>
 		</div>
 	);

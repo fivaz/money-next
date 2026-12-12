@@ -1,6 +1,11 @@
 export type OverviewTransaction = {
 	amount: number;
-	destination: unknown | null;
+	date: string;
+	referenceDate: string | null;
+	spreadStart: string | null;
+	spreadEnd: string | null;
+	account: { id: number };
+	destination: { id: number } | null;
 	budget: { id: number; name: string } | null;
 };
 
@@ -11,50 +16,86 @@ export type OverviewMonth = {
 	delta: number;
 	budgets: Record<string, number>;
 };
-
+export type OverviewPeriod = { month: string; cutoff: string; end: string };
 export type BudgetCategory = { id: string; name: string };
 
-/** Monthly endpoints already expand recurring transactions for their applicable months. */
-export function summarizeMonths(data: { month: string; transactions: OverviewTransaction[] }[]): {
-	months: OverviewMonth[];
-	categories: BudgetCategory[];
-} {
+/** Calculate cash-flow dates and budget dates independently, in the user's timezone. */
+export function summarizeMonths(
+	transactions: OverviewTransaction[],
+	periods: OverviewPeriod[],
+	timezone: string,
+	accountId?: number,
+): { months: OverviewMonth[]; budgetMonths: OverviewMonth[]; categories: BudgetCategory[] } {
 	const categories = new Map<string, string>();
-	const months = data.map(({ month, transactions }) => {
-		let income = 0;
-		let expense = 0;
-		const budgets: Record<string, number> = {};
-		for (const transaction of transactions) {
-			// Transfers move money between accounts and are neither spending nor income.
-			if (transaction.destination) continue;
-			if (transaction.amount > 0) income += transaction.amount;
-			if (transaction.amount < 0) {
-				const amount = -transaction.amount;
-				expense += amount;
-				const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
-				categories.set(key, transaction.budget?.name || 'No budget');
-				budgets[key] = (budgets[key] || 0) + amount;
-			}
-		}
-		return { month, income, expense, delta: income - expense, budgets };
+	const formatter = new Intl.DateTimeFormat('en-CA', {
+		timeZone: timezone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
 	});
-	return { months, categories: [...categories].map(([id, name]) => ({ id, name })) };
+	const dates = new Map(
+		transactions.map((transaction) => [transaction, formatter.format(new Date(transaction.date))]),
+	);
+	const eligible = transactions.filter(
+		(transaction) =>
+			!transaction.destination && (accountId === undefined || transaction.account.id === accountId),
+	);
+	const months = periods.map(({ month, cutoff }) => {
+		let income = 0,
+			expense = 0;
+		for (const transaction of eligible) {
+			if (!occursInPeriod(transaction, month, cutoff, dates.get(transaction)!)) continue;
+			if (transaction.amount > 0) income += transaction.amount;
+			if (transaction.amount < 0) expense -= transaction.amount;
+		}
+		return { month, income, expense, delta: income - expense, budgets: {} };
+	});
+	const budgetMonths = periods.map(({ month, end }) => {
+		const budgets: Record<string, number> = {};
+		let expense = 0;
+		for (const transaction of eligible) {
+			if (transaction.amount >= 0) continue;
+			const inMonth =
+				transaction.budget && transaction.referenceDate
+					? transaction.referenceDate.slice(0, 7) === month
+					: occursInPeriod(transaction, month, end, dates.get(transaction)!);
+			if (!inMonth) continue;
+			const amount = -transaction.amount;
+			expense += amount;
+			const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
+			categories.set(key, transaction.budget?.name || 'No budget');
+			budgets[key] = (budgets[key] || 0) + amount;
+		}
+		return { month, income: 0, expense, delta: -expense, budgets };
+	});
+	return { months, budgetMonths, categories: [...categories].map(([id, name]) => ({ id, name })) };
+}
+
+function occursInPeriod(
+	transaction: OverviewTransaction,
+	month: string,
+	cutoff: string,
+	localDate: string,
+) {
+	const start = `${month}-01`;
+	if (transaction.spreadStart && transaction.spreadEnd) {
+		return transaction.spreadStart <= cutoff && transaction.spreadEnd >= start;
+	}
+	return localDate >= start && localDate <= cutoff;
 }
 
 /** Return each month and its query cutoff, ending on the user's selected day. */
-export function overviewMonths(asOf: string, count = 12): { month: string; cutoff: string }[] {
+export function overviewMonths(asOf: string, count = 12): OverviewPeriod[] {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw new Error('Invalid overview date');
 	const date = new Date(`${asOf}T00:00:00Z`);
-	if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== asOf) {
+	if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== asOf)
 		throw new Error('Invalid overview date');
-	}
 	return Array.from({ length: count }, (_, index) => {
 		const offset = count - 1 - index;
 		const first = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - offset, 1));
-		const end = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0));
-		return {
-			month: first.toISOString().slice(0, 7),
-			cutoff: offset === 0 ? asOf : end.toISOString().slice(0, 10),
-		};
+		const end = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0))
+			.toISOString()
+			.slice(0, 10);
+		return { month: first.toISOString().slice(0, 7), cutoff: offset === 0 ? asOf : end, end };
 	});
 }
