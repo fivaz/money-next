@@ -5,17 +5,15 @@ import { type Source, validateSources } from '@/lib/source/source.model';
 import { revalidatePath } from 'next/cache';
 import { fetchAPI } from '@/lib/shared/api.utils.actions';
 
-export async function getExpectedBalance(): Promise<number> {
-	return await fetchAPI(`${API.SOURCES}/expected-balance`);
-}
-
-export async function getSources(): Promise<Source[]> {
-	const data = await fetchAPI(API.SOURCES);
+export async function getSources(asOf: string): Promise<Source[]> {
+	const data = await fetchAPI(`${API.SOURCES}?asOf=${encodeURIComponent(asOf)}`, {
+		cache: 'no-store',
+	});
 	return validateSources(data);
 }
 
-export async function addSourceDB(source: Omit<Source, 'id'>) {
-	const saved = await fetchAPI(API.SOURCES, {
+export async function addSourceDB(source: Omit<Source, 'id'>, asOf: string) {
+	const saved = await fetchAPI(`${API.SOURCES}?asOf=${encodeURIComponent(asOf)}`, {
 		method: 'POST',
 		body: JSON.stringify(source),
 	});
@@ -25,8 +23,8 @@ export async function addSourceDB(source: Omit<Source, 'id'>) {
 	return saved;
 }
 
-export async function editSourceDB(source: Source) {
-	const saved = await fetchAPI(`${API.SOURCES}/${source.id}`, {
+export async function editSourceDB(source: Source, asOf: string) {
+	const saved = await fetchAPI(`${API.SOURCES}/${source.id}?asOf=${encodeURIComponent(asOf)}`, {
 		method: 'PUT',
 		body: JSON.stringify(source),
 	});

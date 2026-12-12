@@ -7,6 +7,7 @@ export const SourceSchema = z.object({
 	balance: z.number(),
 	icon: z.string(),
 	sortOrder: z.number(),
+	effectiveDate: z.string().nullable().optional(),
 });
 
 export type Source = z.infer<typeof SourceSchema>;

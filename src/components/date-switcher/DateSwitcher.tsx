@@ -62,7 +62,7 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 	};
 
 	const handleDateChange = (e: ChangeEvent<HTMLInputElement>) => {
-		const newDate = new Date(e.target.value);
+		const newDate = parseISODate(e.target.value);
 		if (!isNaN(newDate.getTime())) {
 			changeRoute(newDate);
 		}
@@ -81,7 +81,8 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 				type="button"
 				className="flex h-11 w-12 items-center justify-center rounded-l-md border-y border-l border-gray-300 bg-white pr-1 text-gray-400 hover:text-gray-500 focus:relative md:h-9 md:w-9 md:pr-0 md:hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
 			>
-				<ChevronLeftIcon className="size-5" />
+				<span className="sr-only">Previous month</span>
+				<ChevronLeftIcon className="size-5" aria-hidden="true" />
 			</button>
 			<button
 				onClick={showDatePicker}

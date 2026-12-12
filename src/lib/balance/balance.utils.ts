@@ -1,4 +1,4 @@
-import useSWR from 'swr';
+import useSWR, { mutate } from 'swr';
 import { fetcher } from '@/lib/shared/api-client.utils';
 import { dateParams } from '@/lib/const';
 
@@ -9,7 +9,7 @@ export const getActualBalanceUrl = (asOf: string) => `${BALANCE_URL}?asOf=${asOf
 
 export const useActualBalance = (asOf: string) => {
 	const { data } = useSWR<number>(getActualBalanceUrl(asOf), fetcher);
-	return data || 0;
+	return data;
 };
 
 export const useActualUnpaidBalance = () => {
@@ -23,3 +23,14 @@ export const useBudgetedSpent = (asOf: string) => {
 	const { data } = useSWR<number>(getBudgetedSpentUrl(asOf), fetcher);
 	return data || 0;
 };
+
+export const getExpectedBalanceUrl = (asOf: string) =>
+	`/api/sources/expected-balance?asOf=${encodeURIComponent(asOf)}`;
+export const useExpectedBalance = (asOf: string) =>
+	useSWR<number>(getExpectedBalanceUrl(asOf), fetcher);
+export const mutateExpectedBalances = () =>
+	mutate(
+		(key) => typeof key === 'string' && key.startsWith('/api/sources/expected-balance?'),
+		undefined,
+		{ revalidate: true },
+	);

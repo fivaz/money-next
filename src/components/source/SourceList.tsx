@@ -1,6 +1,5 @@
 'use client';
 import SourceItem from '@/components/source/SourceItem';
-import SourceFormButton from '@/components/source/source-form/SourceFormButton';
 import { DragDropProvider } from '@dnd-kit/react';
 import { move } from '@dnd-kit/helpers';
 import { reorderSources } from '@/lib/source/source.actions';
@@ -19,10 +18,12 @@ export default function SourceList({}: SourceProps) {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="-mt-14 flex justify-end">
-				<SourceFormButton />
-			</div>
-			<ul className="mt-4 space-y-2">
+			{sources.length === 0 && (
+				<p className="rounded-lg border border-dashed border-gray-300 p-5 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+					No sources have a value on this date yet.
+				</p>
+			)}
+			<ul className="space-y-2">
 				<DragDropProvider onDragEnd={handleDragEnd}>
 					{sources.map((source, index) => (
 						<SourceItem index={index} key={source.id} source={source} />

@@ -29,7 +29,14 @@ export default function SourceItem({ source, index }: SourceItemProps) {
 							<IconView className="size-5" name={source.icon} />
 						</Text>
 
-						<Strong className="min-w-0 flex-1 truncate">{source.name}</Strong>
+						<div className="min-w-0">
+							<Strong className="block truncate">{source.name}</Strong>
+							{source.effectiveDate && (
+								<p className="text-xs text-gray-500 dark:text-gray-400">
+									Since {source.effectiveDate}
+								</p>
+							)}
+						</div>
 					</div>
 					<div className="flex shrink-0 items-center gap-2">
 						<Text>
