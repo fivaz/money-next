@@ -7,7 +7,7 @@ export type ImportReference = { reference: string; currency: string };
 export type ImportRow = {
 	reference: string; date: string; valueDate: string | null; description: string;
 	amount: number; sourceCurrency: string; originalAmount: number;
-	kind: 'expense' | 'income'; budgetId: number | null;
+	kind: 'expense' | 'income'; budgetId: number | null; statementOrder: number;
 };
 export type ImportBudget = { id: number; name: string; startAt: string | null; endAt: string | null };
 export type ImportHistory = { id: number; fileName: string; createdAt: string; count: number };
