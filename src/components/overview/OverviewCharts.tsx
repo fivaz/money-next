@@ -358,8 +358,8 @@ export default function OverviewCharts({
 					Spending by budget
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Monthly expenses grouped by budget, using reference dates when available. Includes
-					transactions without a budget.
+					Paid expenses grouped by budget, net of refunds and using reference dates when available.
+					Includes transactions without a budget.
 				</p>
 				{usedCategories.length ? (
 					<div className="mt-4 h-80 sm:h-96">
@@ -388,7 +388,7 @@ export default function OverviewCharts({
 					Income by budget spending
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Income in the selected full months: <strong>{currency(breakdown.income)}</strong>.
+					Paid income in the selected full months: <strong>{currency(breakdown.income)}</strong>.
 					Percentages show each expense as a share of income.
 				</p>
 				{breakdown.overspent > 0 && breakdown.income > 0 && (
@@ -466,9 +466,9 @@ export default function OverviewCharts({
 				</div>
 			</details>
 			<p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-				Includes paid and unpaid transactions. Transfers between accounts are excluded. Recurring
-				transactions are counted in each applicable month. Cash flow ends on the selected date;
-				budget spending covers complete months, as on the Budgets page.
+				The cash-flow chart includes paid and unpaid transactions through the selected date. Budget
+				charts use paid transactions and cover complete months, as on the Budgets page. Transfers
+				between accounts are excluded; recurring transactions are counted in each applicable month.
 			</p>
 		</div>
 	);

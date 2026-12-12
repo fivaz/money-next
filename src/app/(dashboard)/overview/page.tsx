@@ -35,8 +35,19 @@ export default async function OverviewPage({ searchParams }: Props) {
 		),
 	]);
 	const transactions = rawTransactions.map(
-		({ amount, date, referenceDate, spreadStart, spreadEnd, account, destination, budget }) => ({
+		({
 			amount,
+			isPaid,
+			date,
+			referenceDate,
+			spreadStart,
+			spreadEnd,
+			account,
+			destination,
+			budget,
+		}) => ({
+			amount,
+			isPaid,
 			date,
 			referenceDate,
 			spreadStart,

@@ -1,5 +1,6 @@
 export type OverviewTransaction = {
 	amount: number;
+	isPaid: boolean;
 	date: string;
 	referenceDate: string | null;
 	spreadStart: string | null;
@@ -51,27 +52,34 @@ export function summarizeMonths(
 		return { month, income, expense, delta: income - expense, budgets: {} };
 	});
 	const budgetMonths = periods.map(({ month, end }) => {
-		const budgets: Record<string, number> = {};
+		const netByBudget: Record<string, number> = {};
+		const names = new Map<string, string>();
 		let income = 0;
-		let expense = 0;
 		for (const transaction of eligible) {
+			if (!transaction.isPaid) continue;
 			if (
 				transaction.amount > 0 &&
 				occursInPeriod(transaction, month, end, dates.get(transaction)!)
-			) {
+			)
 				income += transaction.amount;
-			}
-			if (transaction.amount >= 0) continue;
+			// A positive unbudgeted transaction is income, not a refund against unbudgeted spending.
+			if (!transaction.budget && transaction.amount >= 0) continue;
 			const inMonth =
 				transaction.budget && transaction.referenceDate
 					? transaction.referenceDate.slice(0, 7) === month
 					: occursInPeriod(transaction, month, end, dates.get(transaction)!);
 			if (!inMonth) continue;
-			const amount = -transaction.amount;
-			expense += amount;
 			const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
-			categories.set(key, transaction.budget?.name || 'No budget');
-			budgets[key] = (budgets[key] || 0) + amount;
+			names.set(key, transaction.budget?.name || 'No budget');
+			netByBudget[key] = (netByBudget[key] || 0) + transaction.amount;
+		}
+		const budgets: Record<string, number> = {};
+		let expense = 0;
+		for (const [key, net] of Object.entries(netByBudget)) {
+			if (net >= 0) continue;
+			budgets[key] = -net;
+			expense -= net;
+			categories.set(key, names.get(key)!);
 		}
 		return { month, income, expense, delta: income - expense, budgets };
 	});
