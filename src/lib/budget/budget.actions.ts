@@ -21,7 +21,7 @@ export async function getCurrentMonthBudgetsWithDetails(asOf: string): Promise<B
 }
 
 export async function addBudgetDB(budget: Omit<Budget, 'id'>) {
-	const saved = fetchAPI(API.BUDGETS, {
+	const saved = await fetchAPI(API.BUDGETS, {
 		method: 'POST',
 		body: JSON.stringify(budget),
 	});
@@ -32,7 +32,7 @@ export async function addBudgetDB(budget: Omit<Budget, 'id'>) {
 }
 
 export async function editBudgetDB(budget: Budget) {
-	const saved = fetchAPI(`${API.BUDGETS}/${budget.id}`, {
+	const saved = await fetchAPI(`${API.BUDGETS}/${budget.id}`, {
 		method: 'PUT',
 		body: JSON.stringify(budget),
 	});

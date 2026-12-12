@@ -26,7 +26,7 @@ export async function addSourceDB(source: Omit<Source, 'id'>) {
 }
 
 export async function editSourceDB(source: Source) {
-	const saved = fetchAPI(`${API.SOURCES}/${source.id}`, {
+	const saved = await fetchAPI(`${API.SOURCES}/${source.id}`, {
 		method: 'PUT',
 		body: JSON.stringify(source),
 	});

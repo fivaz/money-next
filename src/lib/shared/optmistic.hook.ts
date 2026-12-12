@@ -1,11 +1,12 @@
 'use client';
 
-import { useOptimistic, useCallback, startTransition } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 type Action<I> =
 	| { type: 'add'; item: I }
 	| { type: 'delete'; id: number }
 	| { type: 'edit'; item: I }
+	| { type: 'replaceItem'; id: number; item: I }
 	| { type: 'replace'; newList: I[] };
 
 export function useOptimisticList<I extends { id: number }>({
@@ -17,74 +18,46 @@ export function useOptimisticList<I extends { id: number }>({
 	sortFn?: (a: I, b: I) => number;
 	mutate?: () => void;
 }) {
-	const [optimisticItems, applyOptimistic] = useOptimistic<I[], Action<I>>(
-		initialItems,
-		(state, action) => {
-			let updated: I[];
+	const [items, setItems] = useState(initialItems);
 
-			switch (action.type) {
-				case 'add':
-					updated = [action.item, ...state];
-					break;
-				case 'delete':
-					updated = state.filter((item) => item.id !== action.id);
-					break;
-				case 'edit':
-					updated = state.map((item) => (item.id === action.item.id ? action.item : item));
-					break;
-				case 'replace':
-					updated = action.newList;
-					break;
-				default:
-					updated = state;
-			}
+	useEffect(() => {
+		setItems(initialItems);
+	}, [initialItems]);
 
-			return sortFn ? updated.toSorted(sortFn) : updated;
-		},
-	);
-
-	const addItem = useCallback(
-		(item: I) => {
-			startTransition(() => {
-				applyOptimistic({ type: 'add', item });
+	const apply = useCallback(
+		(action: Action<I>) => {
+			setItems((current) => {
+				let updated: I[];
+				switch (action.type) {
+					case 'add':
+						updated = [action.item, ...current];
+						break;
+					case 'delete':
+						updated = current.filter((item) => item.id !== action.id);
+						break;
+					case 'edit':
+						updated = current.map((item) => (item.id === action.item.id ? action.item : item));
+						break;
+					case 'replaceItem':
+						updated = current.map((item) => (item.id === action.id ? action.item : item));
+						break;
+					case 'replace':
+						updated = action.newList;
+						break;
+				}
+				return sortFn ? updated.toSorted(sortFn) : updated;
 			});
 		},
-		[applyOptimistic],
+		[sortFn],
 	);
 
-	const deleteItem = useCallback(
-		(id: number) => {
-			startTransition(() => {
-				applyOptimistic({ type: 'delete', id });
-			});
-		},
-		[applyOptimistic],
+	const addItem = useCallback((item: I) => apply({ type: 'add', item }), [apply]);
+	const deleteItem = useCallback((id: number) => apply({ type: 'delete', id }), [apply]);
+	const editItem = useCallback((item: I) => apply({ type: 'edit', item }), [apply]);
+	const replaceItem = useCallback(
+		(id: number, item: I) => apply({ type: 'replaceItem', id, item }),
+		[apply],
 	);
-
-	const editItem = useCallback(
-		(item: I) => {
-			startTransition(() => {
-				applyOptimistic({ type: 'edit', item });
-			});
-		},
-		[applyOptimistic],
-	);
-
-	const updateList = useCallback(
-		(newList: I[]) => {
-			startTransition(() => {
-				applyOptimistic({ type: 'replace', newList });
-			});
-		},
-		[applyOptimistic],
-	);
-
-	return {
-		items: optimisticItems,
-		addItem,
-		deleteItem,
-		editItem,
-		updateList,
-		mutate,
-	};
+	const updateList = useCallback((newList: I[]) => apply({ type: 'replace', newList }), [apply]);
+	return { items, addItem, deleteItem, editItem, replaceItem, updateList, mutate };
 }

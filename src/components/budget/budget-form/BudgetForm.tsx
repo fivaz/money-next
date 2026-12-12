@@ -1,5 +1,5 @@
 'use client';
-import { FormEvent, useRef } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { Field, Label } from '@/components/base/fieldset';
 import { Input } from '@/components/base/input';
 import { Dialog, DialogActions, DialogTitle } from '@/components/base/dialog';
@@ -27,51 +27,68 @@ type BudgetFormProps = {
 
 export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFormProps) {
 	const formRef = useRef<HTMLFormElement>(null);
-	const { addItem, editItem, deleteItem } = useBudgetList();
+	const { items, addItem, editItem, replaceItem, deleteItem, updateList } = useBudgetList();
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState('');
 
 	const asOf = useAsOf();
 
-	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		const formData = new FormData(e.currentTarget);
-		const newBudget = buildBudget(formData);
-
-		if (budget?.id) void editBudget(newBudget);
-		else void addBudget(newBudget);
-
-		formRef.current?.reset();
-		closeFormAction();
-	};
-
-	const addBudget = async (budgetWithoutId: Omit<Budget, 'id'>) => {
-		const budget = { ...budgetWithoutId, id: -Date.now() };
-		addItem(budget);
-
-		await addBudgetDB(budgetWithoutId);
-		mutateBudgets(asOf);
-	};
-
-	const editBudget = async (budget: Budget) => {
-		editItem(budget);
-
-		await editBudgetDB(budget);
-		mutateBudgets(asOf);
+		if (saving) return;
+		const newBudget = buildBudget(new FormData(e.currentTarget));
+		const previous = items;
+		const tempId = -Date.now();
+		const month = asOf.slice(0, 7);
+		const visible =
+			(!newBudget.startAt || newBudget.startAt.slice(0, 7) <= month) &&
+			(!newBudget.endAt || newBudget.endAt.slice(0, 7) >= month);
+		setSaving(true);
+		setError('');
+		try {
+			if (budget?.id) {
+				editItem(newBudget);
+				await editBudgetDB(newBudget);
+			} else {
+				if (visible) addItem({ ...newBudget, id: tempId });
+				const saved: Budget = await addBudgetDB(newBudget);
+				if (visible) replaceItem(tempId, saved);
+				// Refresh obtains the canonical item and its computed budget details.
+			}
+			mutateBudgets(asOf);
+			formRef.current?.reset();
+			closeFormAction();
+		} catch {
+			updateList(previous);
+			setError('Could not save this budget. Please try again.');
+		} finally {
+			setSaving(false);
+		}
 	};
 
 	const handleDelete = async () => {
-		if (budget?.id) {
-			deleteItem(budget.id);
-
+		if (!budget?.id) return;
+		const previous = items;
+		deleteItem(budget.id);
+		try {
 			await deleteBudgetDB(budget.id);
 			mutateBudgets(asOf);
+		} catch {
+			updateList(previous);
+			setError('Could not delete this budget. Please try again.');
 		}
 	};
 
 	return (
-		<Dialog open={isOpen} onClose={closeFormAction}>
+		<Dialog
+			open={isOpen}
+			onClose={() => {
+				if (!saving) closeFormAction();
+			}}
+		>
 			<DialogTitle className="flex items-center justify-between">
 				<span>{budget?.id ? 'Edit Budget' : 'Add Budget'}</span>
-				<Button onClick={closeFormAction} size="p-1">
+				<Button onClick={closeFormAction} disabled={saving} size="p-1">
 					<XIcon />
 				</Button>
 			</DialogTitle>
@@ -124,10 +141,16 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 
 				<IconPicker name="icon" defaultValue={budget?.icon} />
 
+				{error && (
+					<p role="alert" className="text-sm text-red-600">
+						{error}
+					</p>
+				)}
 				<DialogActions>
 					<div>
 						{budget?.id && (
 							<ConfirmButton
+								disabled={saving}
 								className="w-full justify-center sm:w-auto sm:justify-start"
 								message="This budget will be permanently deleted. This action cannot be undone."
 								size="sm:px-2.5 sm:py-1.5 p-2.5"
@@ -142,6 +165,7 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 					<Button
 						className="w-full justify-center sm:w-auto sm:justify-start"
 						size="sm:px-2.5 sm:py-1.5 p-2.5"
+						loading={saving}
 						type="submit"
 					>
 						Save

@@ -1,5 +1,5 @@
 'use client';
-import { FormEvent, useRef } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { type Source } from '@/lib/source/source.model';
 import { Field, Label } from '@/components/base/fieldset';
 import { Input } from '@/components/base/input';
@@ -21,48 +21,59 @@ type SourceFormProps = {
 
 export default function SourceForm({ source, isOpen, closeFormAction }: SourceFormProps) {
 	const formRef = useRef<HTMLFormElement>(null);
-	const { addItem, editItem, deleteItem } = useSourceList();
-
-	const resetForm = () => formRef.current?.reset();
+	const { items, addItem, editItem, replaceItem, deleteItem, updateList } = useSourceList();
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState('');
 
 	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		const formData = new FormData(e.currentTarget);
-		const newSource = buildSource(formData);
-
-		if (source?.id) editSource(newSource);
-		else addSource(newSource);
-
-		resetForm();
-		closeFormAction();
-	};
-
-	const addSource = (sourceWithoutId: Omit<Source, 'id'>) => {
-		const source = { ...sourceWithoutId, id: -Date.now() };
-		addItem(source);
-
-		void addSourceDB(sourceWithoutId);
-	};
-
-	const editSource = (source: Source) => {
-		editItem(source);
-
-		void editSourceDB(source);
+		if (saving) return;
+		const newSource = buildSource(new FormData(e.currentTarget));
+		const previous = items;
+		const tempId = -Date.now();
+		setSaving(true);
+		setError('');
+		try {
+			if (source?.id) {
+				editItem(newSource);
+				await editSourceDB(newSource);
+			} else {
+				addItem({ ...newSource, id: tempId });
+				const saved: Source = await addSourceDB(newSource);
+				replaceItem(tempId, saved);
+			}
+			formRef.current?.reset();
+			closeFormAction();
+		} catch {
+			updateList(previous);
+			setError('Could not save this source. Please try again.');
+		} finally {
+			setSaving(false);
+		}
 	};
 
 	async function handleDelete() {
-		if (source?.id) {
-			deleteItem(source.id);
-
-			void deleteSourceDB(source.id);
+		if (!source?.id) return;
+		const previous = items;
+		deleteItem(source.id);
+		try {
+			await deleteSourceDB(source.id);
+		} catch {
+			updateList(previous);
+			setError('Could not delete this source. Please try again.');
 		}
 	}
 
 	return (
-		<Dialog open={isOpen} onClose={closeFormAction}>
+		<Dialog
+			open={isOpen}
+			onClose={() => {
+				if (!saving) closeFormAction();
+			}}
+		>
 			<DialogTitle className="flex items-center justify-between">
 				<span>{source?.id ? 'Edit Source' : 'Add Source'}</span>
-				<Button onClick={closeFormAction} size="p-1">
+				<Button onClick={closeFormAction} disabled={saving} size="p-1">
 					<XIcon />
 				</Button>
 			</DialogTitle>
@@ -83,10 +94,16 @@ export default function SourceForm({ source, isOpen, closeFormAction }: SourceFo
 
 				<IconPicker name="icon" defaultValue={source?.icon} />
 
+				{error && (
+					<p role="alert" className="text-sm text-red-600">
+						{error}
+					</p>
+				)}
 				<DialogActions>
 					<div>
 						{source?.id && (
 							<ConfirmButton
+								disabled={saving}
 								message="This source will be permanently deleted. This action cannot be undone."
 								className="w-full justify-center sm:w-auto sm:justify-start"
 								type="button"
@@ -102,6 +119,7 @@ export default function SourceForm({ source, isOpen, closeFormAction }: SourceFo
 					<Button
 						size="sm:px-2.5 sm:py-1.5 p-2.5"
 						className="w-full justify-center sm:w-auto sm:justify-start"
+						loading={saving}
 						type="submit"
 					>
 						Save
