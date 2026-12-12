@@ -4,7 +4,8 @@ import DateSwitcher from '@/components/date-switcher/DateSwitcher';
 import OverviewCharts from '@/components/overview/OverviewCharts';
 import { fetchAPI } from '@/lib/shared/api.utils.actions';
 import { COOKIE } from '@/lib/const';
-import { overviewMonths, summarizeMonths, type OverviewTransaction } from '@/lib/overview/overview';
+import { overviewMonths, type OverviewTransaction } from '@/lib/overview/overview';
+import { getAccounts } from '@/lib/account/account.actions';
 
 type Props = { searchParams: Promise<{ asOf?: string }> };
 
@@ -23,11 +24,28 @@ export default async function OverviewPage({ searchParams }: Props) {
 	} catch {
 		periods = overviewMonths(today);
 	}
-	const transactions: OverviewTransaction[] = await fetchAPI(
-		`transactions/overview?from=${periods[0].month}-01&through=${periods[periods.length - 1].end}`,
-		{ cache: 'no-store' },
+	const [accounts, rawTransactions]: [
+		Awaited<ReturnType<typeof getAccounts>>,
+		OverviewTransaction[],
+	] = await Promise.all([
+		getAccounts(),
+		fetchAPI(
+			`transactions/overview?from=${periods[0].month}-01&through=${periods[periods.length - 1].end}`,
+			{ cache: 'no-store' },
+		),
+	]);
+	const transactions = rawTransactions.map(
+		({ amount, date, referenceDate, spreadStart, spreadEnd, account, destination, budget }) => ({
+			amount,
+			date,
+			referenceDate,
+			spreadStart,
+			spreadEnd,
+			account: { id: account.id },
+			destination: destination ? { id: destination.id } : null,
+			budget: budget ? { id: budget.id, name: budget.name } : null,
+		}),
 	);
-	const summary = summarizeMonths(transactions, periods, timezone);
 	return (
 		<section className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-4">
@@ -39,7 +57,12 @@ export default async function OverviewPage({ searchParams }: Props) {
 				</div>
 				<DateSwitcher />
 			</div>
-			<OverviewCharts {...summary} />
+			<OverviewCharts
+				accounts={accounts}
+				transactions={transactions}
+				periods={periods}
+				timezone={timezone}
+			/>
 		</section>
 	);
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import {
 	ArcElement,
@@ -15,7 +15,15 @@ import {
 	type ChartOptions,
 } from 'chart.js';
 import clsx from 'clsx';
-import { incomeBreakdown, type BudgetCategory, type OverviewMonth } from '@/lib/overview/overview';
+import {
+	incomeBreakdown,
+	summarizeMonths,
+	type OverviewPeriod,
+	type OverviewTransaction,
+} from '@/lib/overview/overview';
+import type { Account } from '@/lib/account/account.model';
+import { Listbox, ListboxOption } from '@/components/base/listbox';
+import IconView from '@/components/icon-picker/IconView';
 
 ChartJS.register(
 	ArcElement,
@@ -51,17 +59,58 @@ const card =
 	'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800';
 
 export default function OverviewCharts({
-	months,
-	budgetMonths,
-	categories,
+	accounts,
+	transactions,
+	periods,
+	timezone,
 }: {
-	months: OverviewMonth[];
-	budgetMonths: OverviewMonth[];
-	categories: BudgetCategory[];
+	accounts: Account[];
+	transactions: OverviewTransaction[];
+	periods: OverviewPeriod[];
+	timezone: string;
 }) {
 	const [range, setRange] = useState<(typeof ranges)[number]>(6);
-	const visible = months.slice(-range);
-	const visibleBudgets = budgetMonths.slice(-range);
+	const [trendAccount, setTrendAccount] = useState<number | null>(accounts[0]?.id ?? null);
+	const [budgetAccount, setBudgetAccount] = useState<number | null>(accounts[0]?.id ?? null);
+	const [pieAccount, setPieAccount] = useState<number | null>(accounts[0]?.id ?? null);
+	const resolveAccount = (selected: number | null) =>
+		accounts.some((account) => account.id === selected) ? selected : (accounts[0]?.id ?? null);
+	const selectedTrend = resolveAccount(trendAccount);
+	const selectedBudget = resolveAccount(budgetAccount);
+	const selectedPie = resolveAccount(pieAccount);
+	const trend = useMemo(
+		() =>
+			summarizeMonths(
+				selectedTrend === null ? [] : transactions,
+				periods,
+				timezone,
+				selectedTrend ?? undefined,
+			),
+		[transactions, periods, timezone, selectedTrend],
+	);
+	const budget = useMemo(
+		() =>
+			summarizeMonths(
+				selectedBudget === null ? [] : transactions,
+				periods,
+				timezone,
+				selectedBudget ?? undefined,
+			),
+		[transactions, periods, timezone, selectedBudget],
+	);
+	const pie = useMemo(
+		() =>
+			summarizeMonths(
+				selectedPie === null ? [] : transactions,
+				periods,
+				timezone,
+				selectedPie ?? undefined,
+			),
+		[transactions, periods, timezone, selectedPie],
+	);
+	const visible = trend.months.slice(-range);
+	const visibleBudgets = budget.budgetMonths.slice(-range);
+	const visiblePie = pie.budgetMonths.slice(-range);
 	const labels = visible.map((item) => monthLabel(item.month));
 	const totals = visible.reduce(
 		(acc, month) => ({
@@ -71,7 +120,7 @@ export default function OverviewCharts({
 		}),
 		{ income: 0, expense: 0, delta: 0 },
 	);
-	const usedCategories = categories.filter((category) =>
+	const usedCategories = budget.categories.filter((category) =>
 		visibleBudgets.some((month) => (month.budgets[category.id] || 0) > 0),
 	);
 	const hasData = visible.some((month) => month.income || month.expense);
@@ -148,22 +197,25 @@ export default function OverviewCharts({
 			label: category.name,
 			data: visibleBudgets.map((month) => month.budgets[category.id] || 0),
 			backgroundColor:
-				palette[categories.findIndex((item) => item.id === category.id) % palette.length],
+				palette[budget.categories.findIndex((item) => item.id === category.id) % palette.length],
 			borderRadius: 3,
 		})),
 	};
+	const pieCategories = pie.categories.filter((category) =>
+		visiblePie.some((month) => (month.budgets[category.id] || 0) > 0),
+	);
 	const breakdown = incomeBreakdown(
-		visibleBudgets.reduce((sum, month) => sum + month.income, 0),
-		usedCategories.map((category) => ({
+		visiblePie.reduce((sum, month) => sum + month.income, 0),
+		pieCategories.map((category) => ({
 			...category,
-			amount: visibleBudgets.reduce((sum, month) => sum + (month.budgets[category.id] || 0), 0),
+			amount: visiblePie.reduce((sum, month) => sum + (month.budgets[category.id] || 0), 0),
 		})),
 	);
 	const slices = [
 		...breakdown.items.map((item, index) => ({
 			...item,
 			color:
-				palette[categories.findIndex((category) => category.id === item.id) % palette.length] ||
+				palette[pie.categories.findIndex((category) => category.id === item.id) % palette.length] ||
 				palette[index % palette.length],
 		})),
 		...(breakdown.remaining > 0
@@ -235,6 +287,9 @@ export default function OverviewCharts({
 					))}
 				</div>
 			</div>
+			<p className="text-sm text-gray-500 dark:text-gray-400">
+				Totals and monthly figures use the account selected in the income and expenses chart.
+			</p>
 			<div className="grid gap-3 sm:grid-cols-3">
 				{[
 					{
@@ -261,6 +316,12 @@ export default function OverviewCharts({
 				))}
 			</div>
 			<section className={card} aria-labelledby="overview-trend-title">
+				<AccountSelector
+					label="Account for income, expenses and delta"
+					accounts={accounts}
+					value={selectedTrend}
+					onChange={setTrendAccount}
+				/>
 				<h2
 					id="overview-trend-title"
 					className="text-lg font-semibold text-gray-900 dark:text-white"
@@ -284,6 +345,12 @@ export default function OverviewCharts({
 				)}
 			</section>
 			<section className={card} aria-labelledby="overview-budget-title">
+				<AccountSelector
+					label="Account for spending by budget"
+					accounts={accounts}
+					value={selectedBudget}
+					onChange={setBudgetAccount}
+				/>
 				<h2
 					id="overview-budget-title"
 					className="text-lg font-semibold text-gray-900 dark:text-white"
@@ -308,6 +375,12 @@ export default function OverviewCharts({
 				)}
 			</section>
 			<section className={card} aria-labelledby="overview-allocation-title">
+				<AccountSelector
+					label="Account for income by budget spending"
+					accounts={accounts}
+					value={selectedPie}
+					onChange={setPieAccount}
+				/>
 				<h2
 					id="overview-allocation-title"
 					className="text-lg font-semibold text-gray-900 dark:text-white"
@@ -397,6 +470,40 @@ export default function OverviewCharts({
 				transactions are counted in each applicable month. Cash flow ends on the selected date;
 				budget spending covers complete months, as on the Budgets page.
 			</p>
+		</div>
+	);
+}
+
+function AccountSelector({
+	label,
+	accounts,
+	value,
+	onChange,
+}: {
+	label: string;
+	accounts: Account[];
+	value: number | null;
+	onChange: (value: number | null) => void;
+}) {
+	return (
+		<div className="mb-4 sm:float-right sm:mb-0 sm:ml-4 sm:w-52">
+			<span className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">
+				Account
+			</span>
+			<Listbox
+				aria-label={label}
+				value={value}
+				onChange={onChange}
+				disabled={!accounts.length}
+				placeholder="No accounts"
+			>
+				{accounts.map((account) => (
+					<ListboxOption key={account.id} value={account.id} className="flex gap-2">
+						<IconView name={account.icon} className="size-4 shrink-0" aria-hidden="true" />
+						<span className="truncate">{account.name}</span>
+					</ListboxOption>
+				))}
+			</Listbox>
 		</div>
 	);
 }
