@@ -11,9 +11,9 @@ export const ROUTES = {
 		name: 'Sources',
 		path: '/sources',
 	},
-	RECAP: {
-		name: 'Recap',
-		path: '/recap',
+	OVERVIEW: {
+		name: 'Overview',
+		path: '/overview',
 	},
 	PROFILE: {
 		name: 'Profile',
@@ -29,7 +29,7 @@ export const ROUTES = {
 	},
 };
 
-export const navLinks = [ROUTES.ROOT, ROUTES.BUDGETS, ROUTES.SOURCES, ROUTES.RECAP];
+export const navLinks = [ROUTES.OVERVIEW, ROUTES.ROOT, ROUTES.BUDGETS, ROUTES.SOURCES];
 
 export const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8080';
 

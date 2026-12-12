@@ -1,21 +1,14 @@
-import { Heading } from '@/components/base/heading';
-import { getTransactionsByDateDataset } from '@/lib/transaction/transaction.actions';
-import MonthlySummaryChart from '@/components/transaction/MonthlySummaryChart/MonthlySummaryChart';
-import { getBudgets } from '@/lib/budget/budget.actions';
-import BudgetDistributionChart from '@/components/budget/BudgetChart/BudgetDistribution';
+import { redirect } from 'next/navigation';
 
-type RecapsPageProps = {};
-
-export default async function RecapsPage({}: RecapsPageProps) {
-	const monthlySummary = await getTransactionsByDateDataset();
-
-	const budgets = await getBudgets();
-
-	return (
-		<main className="flex flex-col gap-5">
-			<Heading>Recap</Heading>
-			<MonthlySummaryChart monthlySummary={monthlySummary} />
-			<BudgetDistributionChart budgets={budgets} />
-		</main>
-	);
+export default async function RecapRedirect({
+	searchParams,
+}: {
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+	const params = new URLSearchParams();
+	for (const [key, value] of Object.entries(await searchParams)) {
+		if (typeof value === 'string') params.set(key, value);
+		else if (value) value.forEach((item) => params.append(key, item));
+	}
+	redirect(`/overview${params.size ? `?${params}` : ''}`);
 }

@@ -6,7 +6,7 @@ import { ArrowLeftRight, ChartColumn, PiggyBank, WalletCards } from 'lucide-reac
 import clsx from 'clsx';
 import { navLinks } from '@/lib/const';
 
-const icons = [ArrowLeftRight, PiggyBank, WalletCards, ChartColumn];
+const icons = [ChartColumn, ArrowLeftRight, PiggyBank, WalletCards];
 
 export default function MobileTabBar() {
 	const pathname = usePathname();

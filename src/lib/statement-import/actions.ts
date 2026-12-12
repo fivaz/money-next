@@ -60,13 +60,13 @@ export async function saveStatement(input: {
 	});
 	revalidatePath('/');
 	revalidatePath('/budgets');
-	revalidatePath('/recap');
+	revalidatePath('/overview');
 	return result;
 }
 export async function undoStatement(id: number): Promise<{ removed: number }> {
 	const result = await fetchAPI(`statement-imports/${id}`, { method: 'DELETE' });
 	revalidatePath('/');
 	revalidatePath('/budgets');
-	revalidatePath('/recap');
+	revalidatePath('/overview');
 	return result;
 }
