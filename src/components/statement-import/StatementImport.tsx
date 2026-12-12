@@ -17,6 +17,7 @@ import {
 	X,
 } from 'lucide-react';
 import Button from '@/components/Button';
+import { usePrompt } from '@/components/Prompt/PromptContext';
 import { Dialog, DialogTitle } from '@/components/base/dialog';
 import type { Account } from '@/lib/account/account.model';
 import { statementPositions } from '@/lib/statement-import/statement-order';
@@ -61,6 +62,7 @@ async function fingerprint(value: string) {
 
 export default function StatementImport({ accounts }: { accounts: Account[] }) {
 	const router = useRouter();
+	const { createPrompt } = usePrompt();
 	const [open, setOpen] = useState(false),
 		[busy, setBusy] = useState(false);
 	const [accountId, setAccountId] = useState(accounts[0]?.id?.toString() ?? '');
@@ -260,12 +262,12 @@ export default function StatementImport({ accounts }: { accounts: Account[] }) {
 		}
 	}
 	async function undo(item: ImportHistory) {
-		if (
-			!window.confirm(
-				`Undo this import? Up to ${item.count} imported transactions will be removed.`,
-			)
-		)
-			return;
+		const confirmed = await createPrompt({
+			title: 'Undo this import?',
+			message: `Up to ${item.count} imported transactions will be removed.`,
+			confirmText: 'Undo import',
+		});
+		if (!confirmed) return;
 		setBusy(true);
 		setError('');
 		setMessage('');

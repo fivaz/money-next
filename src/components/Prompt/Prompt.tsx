@@ -1,5 +1,4 @@
 'use client';
-import { useEffect } from 'react';
 
 import Button from '@/components/Button';
 import { Dialog, DialogActions, DialogBody, DialogTitle } from '@/components/base/dialog';
@@ -24,17 +23,6 @@ export function Prompt({
 	resolve,
 	closePromptAction,
 }: PromptProps) {
-	useEffect(() => {
-		const handleKeyDown = (e: KeyboardEvent) => {
-			if (isOpen && e.key === 'Enter') {
-				resolve?.(true);
-				closePromptAction();
-			}
-		};
-		window.addEventListener('keydown', handleKeyDown);
-		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, [isOpen, resolve, closePromptAction]);
-
 	if (!isOpen) return null;
 
 	return (
