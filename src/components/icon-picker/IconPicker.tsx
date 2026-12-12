@@ -62,7 +62,11 @@ export default function IconPicker({
 					{filteredIcons.map((iconName) => {
 						const IconComponent = getIcon(iconName);
 						return (
-							<div
+							<button
+								type="button"
+								aria-label={iconName}
+								aria-pressed={selectedValue === iconName}
+								title={iconName}
 								key={iconName}
 								className={[
 									'flex size-8 cursor-pointer flex-col items-center rounded-md border p-1',
@@ -75,7 +79,7 @@ export default function IconPicker({
 								<span className="flex flex-col items-center gap-2">
 									<IconComponent />
 								</span>
-							</div>
+							</button>
 						);
 					})}
 				</div>
