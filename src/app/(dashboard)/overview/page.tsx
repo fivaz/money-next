@@ -23,16 +23,10 @@ export default async function OverviewPage({ searchParams }: Props) {
 	} catch {
 		periods = overviewMonths(today);
 	}
-	const [allocations, transactions]: [
-		{ id: number; name: string; amount: number }[],
-		OverviewTransaction[],
-	] = await Promise.all([
-		fetchAPI(`budgets?asOf=${periods[periods.length - 1].cutoff}`, { cache: 'no-store' }),
-		fetchAPI(
-			`transactions/overview?from=${periods[0].month}-01&through=${periods[periods.length - 1].end}`,
-			{ cache: 'no-store' },
-		),
-	]);
+	const transactions: OverviewTransaction[] = await fetchAPI(
+		`transactions/overview?from=${periods[0].month}-01&through=${periods[periods.length - 1].end}`,
+		{ cache: 'no-store' },
+	);
 	const summary = summarizeMonths(transactions, periods, timezone);
 	return (
 		<section className="space-y-6">
@@ -45,7 +39,7 @@ export default async function OverviewPage({ searchParams }: Props) {
 				</div>
 				<DateSwitcher />
 			</div>
-			<OverviewCharts {...summary} allocations={allocations} />
+			<OverviewCharts {...summary} />
 		</section>
 	);
 }

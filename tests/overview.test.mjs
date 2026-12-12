@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { overviewMonths, summarizeMonths } from '../src/lib/overview/overview.ts';
+import { overviewMonths, summarizeMonths, incomeBreakdown } from '../src/lib/overview/overview.ts';
 
 const periods = overviewMonths('2024-03-08', 3);
 assert.deepEqual(periods, [
@@ -27,3 +27,14 @@ assert.deepEqual(result.months.map(({income, expense, delta}) => ({income, expen
 assert.deepEqual(result.budgetMonths.map((month) => month.budgets), [{}, { '12': 2501 }, { '12': 1000, unbudgeted: 499 }]);
 assert.deepEqual(result.categories, [{ id: '12', name: 'Food' }, { id: 'unbudgeted', name: 'No budget' }]);
 console.log('PASS overview reference dates, recurrence, timezones, account filtering and transfer exclusion');
+
+const normal = incomeBreakdown(10000, [{ id: '12', name: 'Food', amount: 2500 }]);
+assert.equal(normal.remaining, 7500);
+assert.equal(normal.items[0].percentage, 25);
+assert.equal(normal.overspent, 0);
+const over = incomeBreakdown(10000, [{ id: '12', name: 'Food', amount: 12500 }]);
+assert.equal(over.remaining, 0);
+assert.equal(over.items[0].percentage, 125);
+assert.equal(over.overspent, 2500);
+assert.equal(incomeBreakdown(0, [{ id: '12', name: 'Food', amount: 1 }]).items[0].percentage, null);
+console.log('PASS income breakdown for remaining, overspending and no income');

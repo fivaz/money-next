@@ -15,7 +15,7 @@ import {
 	type ChartOptions,
 } from 'chart.js';
 import clsx from 'clsx';
-import type { BudgetCategory, OverviewMonth } from '@/lib/overview/overview';
+import { incomeBreakdown, type BudgetCategory, type OverviewMonth } from '@/lib/overview/overview';
 
 ChartJS.register(
 	ArcElement,
@@ -54,12 +54,10 @@ export default function OverviewCharts({
 	months,
 	budgetMonths,
 	categories,
-	allocations,
 }: {
 	months: OverviewMonth[];
 	budgetMonths: OverviewMonth[];
 	categories: BudgetCategory[];
-	allocations: { id: number; name: string; amount: number }[];
 }) {
 	const [range, setRange] = useState<(typeof ranges)[number]>(6);
 	const visible = months.slice(-range);
@@ -76,7 +74,6 @@ export default function OverviewCharts({
 	const usedCategories = categories.filter((category) =>
 		visibleBudgets.some((month) => (month.budgets[category.id] || 0) > 0),
 	);
-	const planned = allocations.filter((budget) => budget.amount > 0);
 	const hasData = visible.some((month) => month.income || month.expense);
 	const commonOptions: ChartOptions<'line'> = {
 		responsive: true,
@@ -155,12 +152,39 @@ export default function OverviewCharts({
 			borderRadius: 3,
 		})),
 	};
+	const breakdown = incomeBreakdown(
+		visibleBudgets.reduce((sum, month) => sum + month.income, 0),
+		usedCategories.map((category) => ({
+			...category,
+			amount: visibleBudgets.reduce((sum, month) => sum + (month.budgets[category.id] || 0), 0),
+		})),
+	);
+	const slices = [
+		...breakdown.items.map((item, index) => ({
+			...item,
+			color:
+				palette[categories.findIndex((category) => category.id === item.id) % palette.length] ||
+				palette[index % palette.length],
+		})),
+		...(breakdown.remaining > 0
+			? [
+					{
+						id: 'remaining',
+						name: 'Remaining income',
+						amount: breakdown.remaining,
+						percentage:
+							breakdown.income > 0 ? (breakdown.remaining / breakdown.income) * 100 : null,
+						color: '#cbd5e1',
+					},
+				]
+			: []),
+	];
 	const allocationData = {
-		labels: planned.map((budget) => budget.name),
+		labels: slices.map((item) => item.name),
 		datasets: [
 			{
-				data: planned.map((budget) => budget.amount),
-				backgroundColor: planned.map((_, i) => palette[i % palette.length]),
+				data: slices.map((item) => item.amount),
+				backgroundColor: slices.map((item) => item.color),
 				borderWidth: 0,
 			},
 		],
@@ -169,8 +193,15 @@ export default function OverviewCharts({
 		responsive: true,
 		maintainAspectRatio: false,
 		plugins: {
-			legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
-			tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${currency(ctx.parsed)}` } },
+			legend: { display: false },
+			tooltip: {
+				callbacks: {
+					label: (ctx) => {
+						const item = slices[ctx.dataIndex];
+						return `${item.name}: ${currency(item.amount)} (${item.percentage?.toFixed(1)}% of income)`;
+					},
+				},
+			},
 		},
 	};
 
@@ -281,25 +312,54 @@ export default function OverviewCharts({
 					id="overview-allocation-title"
 					className="text-lg font-semibold text-gray-900 dark:text-white"
 				>
-					Planned budget allocation
+					Income by budget spending
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Budget amounts for {monthLabel(months[months.length - 1].month)}.
+					Income in the selected full months: <strong>{currency(breakdown.income)}</strong>.
+					Percentages show each expense as a share of income.
 				</p>
-				{planned.length ? (
-					<div className="mt-4 h-80 sm:h-96">
+				{breakdown.overspent > 0 && breakdown.income > 0 && (
+					<p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
+						Expenses exceed income by {currency(breakdown.overspent)}. The chart shows each budget’s
+						share of spending; the percentages below are shares of income.
+					</p>
+				)}
+				{breakdown.income > 0 ? (
+					<div className="mt-4 h-64 sm:h-72">
 						<Doughnut
 							data={allocationData}
 							options={allocationOptions}
-							aria-label="Planned budget allocation for selected month"
+							aria-label="Income allocated to budget spending"
 							role="img"
 						/>
 					</div>
 				) : (
-					<p className="py-16 text-center text-sm text-gray-500">
-						No budget amounts for this month.
+					<p className="py-8 text-center text-sm text-gray-500">
+						No income in this period; percentages of income are unavailable.
 					</p>
 				)}
+				<ul className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Budget shares of income">
+					{slices.map((item) => (
+						<li
+							key={item.id}
+							className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm dark:bg-gray-900/50"
+						>
+							<span className="flex min-w-0 items-center gap-2">
+								<span
+									className="size-3 shrink-0 rounded-full"
+									style={{ backgroundColor: item.color }}
+								/>
+								<span className="truncate">{item.name}</span>
+							</span>
+							<span className="shrink-0 font-semibold tabular-nums">
+								{item.percentage === null ? '—' : `${item.percentage.toFixed(1)}%`}{' '}
+								<span className="font-normal text-gray-500 dark:text-gray-400">
+									· {currency(item.amount)}
+								</span>
+							</span>
+						</li>
+					))}
+				</ul>
 			</section>
 
 			<details className={card}>

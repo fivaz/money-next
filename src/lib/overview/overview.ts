@@ -52,8 +52,15 @@ export function summarizeMonths(
 	});
 	const budgetMonths = periods.map(({ month, end }) => {
 		const budgets: Record<string, number> = {};
+		let income = 0;
 		let expense = 0;
 		for (const transaction of eligible) {
+			if (
+				transaction.amount > 0 &&
+				occursInPeriod(transaction, month, end, dates.get(transaction)!)
+			) {
+				income += transaction.amount;
+			}
 			if (transaction.amount >= 0) continue;
 			const inMonth =
 				transaction.budget && transaction.referenceDate
@@ -66,7 +73,7 @@ export function summarizeMonths(
 			categories.set(key, transaction.budget?.name || 'No budget');
 			budgets[key] = (budgets[key] || 0) + amount;
 		}
-		return { month, income: 0, expense, delta: -expense, budgets };
+		return { month, income, expense, delta: income - expense, budgets };
 	});
 	return { months, budgetMonths, categories: [...categories].map(([id, name]) => ({ id, name })) };
 }
@@ -98,4 +105,23 @@ export function overviewMonths(asOf: string, count = 12): OverviewPeriod[] {
 			.slice(0, 10);
 		return { month: first.toISOString().slice(0, 7), cutoff: offset === 0 ? asOf : end, end };
 	});
+}
+
+/** Percentages are of income even when total expenses exceed it. */
+export function incomeBreakdown(
+	income: number,
+	expenses: { id: string; name: string; amount: number }[],
+) {
+	const spending = expenses.reduce((sum, item) => sum + item.amount, 0);
+	const remaining = Math.max(0, income - spending);
+	return {
+		income,
+		spending,
+		remaining,
+		overspent: Math.max(0, spending - income),
+		items: expenses.map((item) => ({
+			...item,
+			percentage: income > 0 ? (item.amount / income) * 100 : null,
+		})),
+	};
 }
