@@ -1,5 +1,6 @@
 'use client';
 
+import StatementImport from '@/components/statement-import/StatementImport';
 import AccountItem from '@/components/accounts/AccountItem';
 import AccountFormButton from '@/components/accounts/account-form/AccountFormButton';
 import { useAccountList } from '@/lib/account/useAccountList';
@@ -23,6 +24,7 @@ export default function AccountList() {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex justify-end gap-5">
+				<StatementImport accounts={accounts} />
 				<AccountFormButton size="p-2">
 					<VaultIcon className="size-5" />
 					<span>Add Account</span>
