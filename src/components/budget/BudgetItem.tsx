@@ -19,6 +19,7 @@ import clsx from 'clsx';
 import { Fragment, useState } from 'react';
 import { AnimatePresence, easeOut, motion } from 'framer-motion';
 import { useSortable } from '@dnd-kit/react/sortable';
+import DragHandle from '@/components/DragHandle';
 import { TransactionListProvider } from '@/lib/transaction/provider/TransactionListProvider';
 import BudgetTransactions from '@/components/budget/BudgetTransactions';
 import JarIcon from '../icons/JarIcon';
@@ -37,7 +38,7 @@ type BudgetItemProps = {
 };
 
 export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
-	const { ref } = useSortable({ id: budget.id, index });
+	const { ref, handleRef } = useSortable({ id: budget.id, index });
 
 	const { data: initialTransactions, isLoading } = useBudgetTransactions(budget.id, asOf);
 
@@ -62,6 +63,7 @@ export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
 						<div className="rounded-x-lg flex flex-col gap-2 rounded-t-lg border-b border-gray-300 p-3 dark:border-gray-600">
 							<div className="flex items-center justify-between">
 								<div className="flex items-center gap-2 truncate">
+									<DragHandle handleRef={handleRef} label={`Reorder budget ${budget.name}`} />
 									<Text>
 										<IconView className="size-5" name={budget.icon} />
 									</Text>

@@ -16,6 +16,7 @@ import clsx from 'clsx';
 import { Fragment, useState } from 'react';
 import { AnimatePresence, easeOut, motion } from 'framer-motion';
 import { useSortable } from '@dnd-kit/react/sortable';
+import DragHandle from '@/components/DragHandle';
 import AccountFormButton from '@/components/accounts/account-form/AccountFormButton';
 import TransactionFormButton from '@/components/transaction/transaction-form/TransactionFormButton';
 import { TransactionListProvider } from '@/lib/transaction/provider/TransactionListProvider';
@@ -35,7 +36,7 @@ type AccountItemProps = {
 };
 
 export default function AccountItem({ account, index, asOf }: AccountItemProps) {
-	const { ref } = useSortable({ id: account.id, index });
+	const { ref, handleRef } = useSortable({ id: account.id, index });
 
 	const { data: initialTransactions, isLoading } = useAccountTransactions(account.id, asOf);
 
@@ -62,6 +63,7 @@ export default function AccountItem({ account, index, asOf }: AccountItemProps) 
 						<div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-gray-300 bg-gray-50 p-3 dark:border-gray-600 dark:bg-gray-800">
 							<div className="flex flex-col justify-between gap-1 md:flex-row">
 								<div className="flex items-center gap-2 truncate">
+									<DragHandle handleRef={handleRef} label={`Reorder account ${account.name}`} />
 									<Text>
 										<IconView className="size-5" name={account.icon} />
 									</Text>

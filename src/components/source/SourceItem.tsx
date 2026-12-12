@@ -6,6 +6,7 @@ import SourceFormButton from '@/components/source/source-form/SourceFormButton';
 import MoneyText from '@/components/MoneyText';
 import IconView from '@/components/icon-picker/IconView';
 import { useSortable } from '@dnd-kit/react/sortable';
+import DragHandle from '@/components/DragHandle';
 
 type SourceItemProps = {
 	source: Source;
@@ -13,7 +14,7 @@ type SourceItemProps = {
 };
 
 export default function SourceItem({ source, index }: SourceItemProps) {
-	const { ref } = useSortable({ id: source.id, index });
+	const { ref, handleRef } = useSortable({ id: source.id, index });
 
 	return (
 		<li
@@ -23,6 +24,7 @@ export default function SourceItem({ source, index }: SourceItemProps) {
 			<div className="rounded-x-lg flex flex-col gap-2 rounded-t-lg border-gray-300 p-3 dark:border-gray-600">
 				<div className="flex items-center justify-between">
 					<div className="flex items-center gap-2">
+						<DragHandle handleRef={handleRef} label={`Reorder source ${source.name}`} />
 						<Text>
 							<IconView className="size-5" name={source.icon} />
 						</Text>
