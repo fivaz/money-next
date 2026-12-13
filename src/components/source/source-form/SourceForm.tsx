@@ -14,6 +14,7 @@ import { useSourceList } from '@/lib/source/SourceListProvider';
 import ConfirmButton from '@/components/Button/ConfirmButton';
 import { useAsOf } from '@/lib/shared/date.utils.client';
 import { mutateExpectedBalances } from '@/lib/balance/balance.utils';
+import { formatFRDate } from '@/lib/shared/date.utils';
 
 type SourceFormProps = {
 	source?: Source;
@@ -86,7 +87,8 @@ export default function SourceForm({ source, isOpen, closeFormAction }: SourceFo
 
 			<form className="z-20 mt-4 space-y-4" onSubmit={handleSubmit} ref={formRef}>
 				<p className="text-sm text-gray-500 dark:text-gray-400">
-					The value, name and icon will apply from {asOf} until the next saved change.
+					The value, name and icon will apply from <time dateTime={asOf}>{formatFRDate(asOf)}</time>{' '}
+					until the next saved change.
 				</p>
 				<input type="hidden" name="id" defaultValue={source?.id} />
 				<input type="hidden" name="sortOrder" defaultValue={source?.sortOrder} />
