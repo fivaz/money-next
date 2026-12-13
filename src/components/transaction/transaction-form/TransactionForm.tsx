@@ -3,6 +3,7 @@ import OperationSelector from '@/components/transaction/transaction-form/Operati
 import { Field, Label } from '@/components/base/fieldset';
 import { Textarea } from '@/components/base/textarea';
 import { Input } from '@/components/base/input';
+import { Switch } from '@/components/base/switch';
 import { Dialog, DialogActions, DialogTitle } from '@/components/base/dialog';
 import Button from '@/components/Button';
 import { InfoIcon, XIcon } from 'lucide-react';
@@ -82,7 +83,12 @@ export default function TransactionForm({
 		<Dialog open={isOpen} onClose={closeForm}>
 			<DialogTitle className="flex items-center justify-between">
 				<span>{transactionIn?.id ? 'Edit Transaction' : 'Add Transaction'}</span>
-				<Button onClick={closeForm} disabled={saving} aria-label="Close transaction form" size="p-1">
+				<Button
+					onClick={closeForm}
+					disabled={saving}
+					aria-label="Close transaction form"
+					size="p-1"
+				>
 					<XIcon />
 				</Button>
 			</DialogTitle>
@@ -123,25 +129,42 @@ export default function TransactionForm({
 					</Field>
 				</div>
 
-				<BudgetAndPaidSection transactionIn={transactionIn} setTransactionIn={setTransactionIn} />
-
 				<AccountsSection transactionIn={transactionIn} setTransactionIn={setTransactionIn} />
 
-				<Field className="mb-5">
-					<div className="flex items-center gap-2">
-						<Label className="grow text-left">Reference date</Label>
-						<Tooltip message="Moves the transaction to another date’s budget">
-							<InfoIcon className="mr-2 size-5" />
-						</Tooltip>
-					</div>
-					<Input
-						className="mt-3"
-						name="referenceDate"
-						type="date"
-						value={transactionIn.referenceDate}
-						onChange={handleChange}
-					/>
-				</Field>
+				<BudgetAndPaidSection transactionIn={transactionIn} setTransactionIn={setTransactionIn} />
+
+				<div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+					<Field>
+						<div className="flex items-center gap-2">
+							<Label>Reference date</Label>
+							<Tooltip message="Moves the transaction to another date’s budget">
+								<InfoIcon className="size-4" />
+							</Tooltip>
+						</div>
+						<Input
+							className="mt-2"
+							name="referenceDate"
+							type="date"
+							value={transactionIn.referenceDate}
+							onChange={handleChange}
+						/>
+					</Field>
+					<Field>
+						<Label>Status</Label>
+						<div className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-gray-200 px-3 sm:min-h-9 dark:border-gray-700">
+							<Switch
+								name="isPaid"
+								aria-label="Paid status"
+								color="amber"
+								onChange={(value) => setTransactionIn((current) => ({ ...current, isPaid: value }))}
+								checked={transactionIn.isPaid}
+							/>
+							<span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+								{transactionIn.isPaid ? 'Paid' : 'Unpaid'}
+							</span>
+						</div>
+					</Field>
+				</div>
 
 				{transactionIn?.operation === 'transfer' && (
 					<RecurringSection transaction={transactionIn} handleChange={handleChange} />

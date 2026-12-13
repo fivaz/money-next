@@ -31,60 +31,6 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 
 	return (
 		<div className="space-y-4">
-			<div className="flex items-start gap-4">
-				{!splitEnabled && (
-					<Field className="flex-1">
-						<Label>Budget</Label>
-						{isLoading ? (
-							<span className="flex items-center gap-2 text-sm text-gray-500">
-								Loading budgets <LoaderCircleIcon className="size-4 animate-spin" />
-							</span>
-						) : (
-							<Listbox
-								aria-label="Budget"
-								value={transactionIn.budget?.id ?? null}
-								onChange={(id: number | null) =>
-									setTransactionIn((current) => ({
-										...current,
-										allocations: [],
-										budget:
-											id === null
-												? null
-												: (budgets.find((budget) => budget.id === id) ?? current.budget),
-									}))
-								}
-							>
-								<ListboxOption value={null} className="flex gap-2">
-									<IconView name="" className="size-4" />
-									No budget
-								</ListboxOption>
-								{transactionIn.budget &&
-									!budgets.some((budget) => budget.id === transactionIn.budget?.id) && (
-										<ListboxOption value={transactionIn.budget.id} className="flex gap-2">
-											<IconView name={transactionIn.budget.icon} className="size-4" />
-											<span>{transactionIn.budget.name} [unavailable]</span>
-										</ListboxOption>
-									)}
-								{budgets.map((budget) => (
-									<ListboxOption key={budget.id} value={budget.id} className="flex gap-2">
-										<IconView name={budget.icon} className="size-4 shrink-0" />
-										<span className="truncate">{budget.name}</span>
-									</ListboxOption>
-								))}
-							</Listbox>
-						)}
-					</Field>
-				)}
-				<Field className="flex flex-col items-center gap-2">
-					<Label>Is paid</Label>
-					<Switch
-						name="isPaid"
-						color="amber"
-						onChange={(value) => setTransactionIn((current) => ({ ...current, isPaid: value }))}
-						checked={transactionIn.isPaid}
-					/>
-				</Field>
-			</div>
 			<div className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/60">
 				<div className="flex items-center justify-between gap-3">
 					<div>
@@ -117,8 +63,61 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 						}
 					/>
 				</div>
+				{!splitEnabled && (
+					<Field className="mt-4 w-full">
+						<Label>Budget</Label>
+						{isLoading ? (
+							<span className="flex items-center gap-2 text-sm text-gray-500">
+								Loading budgets <LoaderCircleIcon className="size-4 animate-spin" />
+							</span>
+						) : (
+							<Listbox
+								aria-label="Budget"
+								value={transactionIn.budget?.id ?? null}
+								onChange={(id: number | null) =>
+									setTransactionIn((current) => ({
+										...current,
+										allocations: [],
+										budget:
+											id === null
+												? null
+												: (budgets.find((budget) => budget.id === id) ?? current.budget),
+									}))
+								}
+							>
+								<ListboxOption value={null} className="flex gap-2">
+									<IconView name="" className="size-4" />
+									No budget
+								</ListboxOption>
+								{transactionIn.budget &&
+									!budgets.some((budget) => budget.id === transactionIn.budget?.id) && (
+										<ListboxOption value={transactionIn.budget.id} className="flex gap-2">
+											<IconView name={transactionIn.budget.icon} className="size-4" />
+											<span className="block max-w-full truncate">
+												{transactionIn.budget.name} [unavailable]
+											</span>
+										</ListboxOption>
+									)}
+								{budgets.map((budget) => (
+									<ListboxOption key={budget.id} value={budget.id} className="flex gap-2">
+										<IconView name={budget.icon} className="size-4 shrink-0" />
+										<span className="truncate">{budget.name}</span>
+									</ListboxOption>
+								))}
+							</Listbox>
+						)}
+					</Field>
+				)}
 				{splitEnabled && (
 					<div className="mt-4 space-y-3">
+						<div
+							aria-hidden="true"
+							className="grid grid-cols-[minmax(0,1fr)_5.5rem_2rem] gap-2 text-sm font-medium text-gray-500 sm:grid-cols-[minmax(0,1fr)_8rem_2rem] dark:text-gray-400"
+						>
+							<span>Budget</span>
+							<span>Amount</span>
+							<span />
+						</div>
 						{allocations.map((part, index) => {
 							const used = new Set(
 								allocations.filter((_, i) => i !== index).map((item) => item.budget?.id),
@@ -128,10 +127,9 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 							return (
 								<div
 									key={index}
-									className="grid grid-cols-[minmax(0,1fr)_minmax(5.5rem,8rem)_auto] items-end gap-2"
+									className="grid grid-cols-[minmax(0,1fr)_5.5rem_2rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_2rem]"
 								>
 									<Field>
-										<Label>Budget {index + 1}</Label>
 										<Listbox
 											aria-label={`Budget ${index + 1}`}
 											value={part.budget?.id ?? null}
@@ -149,7 +147,9 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 											{selectedUnavailable && part.budget && (
 												<ListboxOption value={part.budget.id} className="flex gap-2">
 													<IconView name={part.budget.icon} className="size-4" />
-													<span>{part.budget.name} [unavailable]</span>
+													<span className="block max-w-full truncate">
+														{part.budget.name} [unavailable]
+													</span>
 												</ListboxOption>
 											)}
 											{budgets.map((budget) => (
@@ -166,7 +166,6 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 										</Listbox>
 									</Field>
 									<Field>
-										<Label>Amount</Label>
 										<MoneyInput
 											aria-label={`Amount for budget ${index + 1}`}
 											value={String(part.amount || '')}
@@ -190,7 +189,9 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 							);
 						})}
 						<div className="flex flex-wrap items-center justify-between gap-3">
-							<Button
+							<button
+								type="button"
+								className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 hover:underline disabled:opacity-50 dark:text-amber-400"
 								onClick={() =>
 									setTransactionIn((current) => ({
 										...current,
@@ -198,11 +199,10 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 									}))
 								}
 								disabled={allocations.length >= 100}
-								size="px-2 py-1"
 							>
 								<PlusIcon className="size-4" />
 								Add another budget
-							</Button>
+							</button>
 							<button
 								type="button"
 								className="text-sm font-semibold text-amber-700 hover:underline dark:text-amber-400"
