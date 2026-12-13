@@ -197,7 +197,13 @@ export default function OverviewCharts({
 			label: category.name,
 			data: visibleBudgets.map((month) => month.budgets[category.id] || 0),
 			backgroundColor:
-				palette[budget.categories.findIndex((item) => item.id === category.id) % palette.length],
+				category.id === 'unbudgeted'
+					? '#000000'
+					: palette[
+							budget.categories.findIndex((item) => item.id === category.id) % palette.length
+						],
+			borderColor: category.id === 'unbudgeted' ? '#94a3b8' : 'transparent',
+			borderWidth: category.id === 'unbudgeted' ? 1 : 0,
 			borderRadius: 3,
 		})),
 	};
@@ -215,8 +221,11 @@ export default function OverviewCharts({
 		...breakdown.items.map((item, index) => ({
 			...item,
 			color:
-				palette[pie.categories.findIndex((category) => category.id === item.id) % palette.length] ||
-				palette[index % palette.length],
+				item.id === 'unbudgeted'
+					? '#000000'
+					: palette[
+							pie.categories.findIndex((category) => category.id === item.id) % palette.length
+						] || palette[index % palette.length],
 		})),
 		...(breakdown.remaining > 0
 			? [
