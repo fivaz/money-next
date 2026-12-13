@@ -46,6 +46,7 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 								onChange={(id: number | null) =>
 									setTransactionIn((current) => ({
 										...current,
+										allocations: [],
 										budget:
 											id === null
 												? null

@@ -26,8 +26,8 @@ export const sortTransactions = (a: Transaction, b: Transaction, desc: boolean =
 };
 
 export const getBudgetAmount = (transaction: Transaction, budgetId: number): number => {
-	if (transaction.allocations?.length) {
-		const part = transaction.allocations.find((allocation) => allocation.budget.id === budgetId);
+	if ((transaction.allocations?.length ?? 0) > 1) {
+		const part = transaction.allocations!.find((allocation) => allocation.budget.id === budgetId);
 		return part ? Math.sign(transaction.amount) * part.amount : 0;
 	}
 	return transaction.budget?.id === budgetId ? transaction.amount : 0;

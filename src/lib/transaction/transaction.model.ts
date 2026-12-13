@@ -10,6 +10,7 @@ const TransactionSchema = z.object({
 	date: z.string().datetime(),
 	// optional
 	budget: BudgetSchema.nullable(),
+	// Two or more entries indicate a split; a single budget uses budget and amount above.
 	allocations: z.array(z.object({ budget: BudgetSchema, amount: z.number() })).optional(),
 	account: AccountSchema,
 	destination: AccountSchema.nullable(),

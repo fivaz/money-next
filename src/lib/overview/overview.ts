@@ -63,7 +63,7 @@ export function summarizeMonths(
 				occursInPeriod(transaction, month, end, dates.get(transaction)!)
 			)
 				income += transaction.amount;
-			const hasAllocations = !!transaction.allocations?.length;
+			const hasAllocations = (transaction.allocations?.length ?? 0) > 1;
 			// A positive unbudgeted transaction is income, not a refund against unbudgeted spending.
 			if (!hasAllocations && !transaction.budget && transaction.amount >= 0) continue;
 			const inMonth =

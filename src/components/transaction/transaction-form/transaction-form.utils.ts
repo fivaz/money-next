@@ -1,6 +1,6 @@
-import { Transaction } from '@/lib/transaction/transaction.model';
-import { Account } from '@/lib/account/account.model';
-import { Budget } from '@/lib/budget/budget.model';
+import type { Transaction } from '@/lib/transaction/transaction.model';
+import type { Account } from '@/lib/account/account.model';
+import type { Budget } from '@/lib/budget/budget.model';
 
 export type OperationType = 'income' | 'expense' | 'transfer';
 
@@ -38,7 +38,9 @@ export const getEmptyTransactionIn = (
 		operation: getOperation(transaction),
 		splitEnabled: (transaction?.allocations?.length ?? 0) > 1,
 		allocations:
-			transaction?.allocations?.map((part) => ({ budget: part.budget, amount: part.amount })) ?? [],
+			(transaction?.allocations?.length ?? 0) > 1
+				? transaction!.allocations!.map((part) => ({ budget: part.budget, amount: part.amount }))
+				: [],
 	};
 };
 
