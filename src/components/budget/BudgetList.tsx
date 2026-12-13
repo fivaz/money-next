@@ -21,7 +21,7 @@ export default function BudgetList() {
 	const budgetedSpent = useBudgetedSpent(asOf);
 
 	const handleDragEnd = (event: Parameters<typeof move>[1]) => {
-		if ('canceled' in event && event.canceled) return;
+		if (('canceled' in event && event.canceled) || budgets.some((item) => item.id < 0)) return;
 		const newBudgets = move(budgets, event);
 		updateList(newBudgets);
 		void reorderBudgets(newBudgets);

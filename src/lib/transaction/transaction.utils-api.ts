@@ -9,7 +9,7 @@ const getAccountTransactionsUrl = (accountId: number, asOf: string) =>
 export const useAccountTransactions = (accountId: number, asOf: string) => {
 	const url = getAccountTransactionsUrl(accountId, asOf);
 
-	return useSWR<Transaction[]>(url, fetcher);
+	return useSWR<Transaction[]>(accountId > 0 ? url : null, fetcher);
 };
 
 const getAccountBalanceUrl = (accountId: number, asOf: string) =>
@@ -18,7 +18,7 @@ const getAccountBalanceUrl = (accountId: number, asOf: string) =>
 export const useAccountBalance = (accountId: number, asOf: string) => {
 	const url = getAccountBalanceUrl(accountId, asOf);
 
-	const { data } = useSWR<number>(url, fetcher);
+	const { data } = useSWR<number>(accountId > 0 ? url : null, fetcher);
 
 	return data || 0;
 };

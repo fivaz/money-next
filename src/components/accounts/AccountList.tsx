@@ -16,7 +16,7 @@ export default function AccountList() {
 	const asOf = useAsOf();
 
 	const handleDragEnd = (event: Parameters<typeof move>[1]) => {
-		if ('canceled' in event && event.canceled) return;
+		if (('canceled' in event && event.canceled) || accounts.some((item) => item.id < 0)) return;
 		const newAccounts = move(accounts, event);
 		setAccounts(newAccounts);
 		void reorderAccounts(newAccounts);

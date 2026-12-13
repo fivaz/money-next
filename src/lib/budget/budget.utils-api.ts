@@ -23,7 +23,7 @@ export const getBudgetTransactionsUrl = (budgetId: number, asOf: string) =>
 export const useBudgetTransactions = (budgetId: number, asOf: string) => {
 	const url = getBudgetTransactionsUrl(budgetId, asOf);
 
-	return useSWR<Transaction[]>(url, fetcher);
+	return useSWR<Transaction[]>(budgetId > 0 ? url : null, fetcher);
 };
 
 export const mutateBudgets = (asOf: string) => {

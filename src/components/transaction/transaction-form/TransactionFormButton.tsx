@@ -41,7 +41,16 @@ export default function TransactionFormButton({
 
 	return (
 		<>
-			<Button onClick={openDialog} {...props}>
+			<Button
+				{...props}
+				onClick={openDialog}
+				disabled={
+					props.disabled ||
+					(transaction?.id ?? 0) < 0 ||
+					(transaction?.account?.id ?? 0) < 0 ||
+					(transaction?.budget?.id ?? 0) < 0
+				}
+			>
 				{children || (
 					<>
 						<HandCoinsIcon />

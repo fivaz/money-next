@@ -59,5 +59,14 @@ export function useOptimisticList<I extends { id: number }>({
 		[apply],
 	);
 	const updateList = useCallback((newList: I[]) => apply({ type: 'replace', newList }), [apply]);
-	return { items, addItem, deleteItem, editItem, replaceItem, updateList, mutate };
+	const updateItems = useCallback(
+		(update: (current: I[]) => I[]) => {
+			setItems((current) => {
+				const updated = update(current);
+				return sortFn ? updated.toSorted(sortFn) : updated;
+			});
+		},
+		[sortFn],
+	);
+	return { items, addItem, deleteItem, editItem, replaceItem, updateList, updateItems, mutate };
 }

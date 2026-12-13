@@ -1,5 +1,5 @@
 'use client';
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useRef } from 'react';
 import { Field, Label } from '@/components/base/fieldset';
 import { Input } from '@/components/base/input';
 import { Dialog, DialogActions, DialogTitle } from '@/components/base/dialog';
@@ -18,6 +18,8 @@ import JarIcon from '@/components/icons/JarIcon';
 import Tooltip from '@/components/Tooltip';
 import { mutateBudgets } from '@/lib/budget/budget.utils-api';
 import { useAsOf } from '@/lib/shared/date.utils.client';
+import { useMutationFeedback } from '@/components/MutationFeedback/MutationFeedback';
+import { temporaryId } from '@/lib/shared/temporary-id';
 
 type BudgetFormProps = {
 	budget?: Budget;
@@ -27,68 +29,67 @@ type BudgetFormProps = {
 
 export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFormProps) {
 	const formRef = useRef<HTMLFormElement>(null);
-	const { items, addItem, editItem, replaceItem, deleteItem, updateList } = useBudgetList();
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState('');
+	const { items, addItem, editItem, replaceItem, deleteItem, updateItems } = useBudgetList();
+	const reportFailure = useMutationFeedback();
 
 	const asOf = useAsOf();
 
-	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		if (saving) return;
 		const newBudget = buildBudget(new FormData(e.currentTarget));
-		const previous = items;
-		const tempId = -Date.now();
+		const previous = items.find((item) => item.id === budget?.id);
 		const month = asOf.slice(0, 7);
 		const visible =
 			(!newBudget.startAt || newBudget.startAt.slice(0, 7) <= month) &&
 			(!newBudget.endAt || newBudget.endAt.slice(0, 7) >= month);
-		setSaving(true);
-		setError('');
-		try {
-			if (budget?.id) {
-				editItem(newBudget);
-				await editBudgetDB(newBudget);
-			} else {
-				if (visible) addItem({ ...newBudget, id: tempId });
-				const saved: Budget = await addBudgetDB(newBudget);
-				if (visible) replaceItem(tempId, saved);
-				// Refresh obtains the canonical item and its computed budget details.
-			}
-			mutateBudgets(asOf);
-			formRef.current?.reset();
-			closeFormAction();
-		} catch {
-			updateList(previous);
-			setError('Could not save this budget. Please try again.');
-		} finally {
-			setSaving(false);
-		}
+		const tempId = temporaryId();
+		const optimistic = {
+			...newBudget,
+			accumulativeAmount: previous?.accumulativeAmount ?? newBudget.accumulativeAmount,
+		};
+		if (budget?.id) editItem(optimistic);
+		else if (visible) addItem({ ...optimistic, id: tempId });
+		const request = budget?.id ? editBudgetDB(newBudget) : addBudgetDB(newBudget);
+		formRef.current?.reset();
+		closeFormAction();
+		void request
+			.then((saved: Budget) => {
+				if (!budget?.id && visible) replaceItem(tempId, saved);
+				mutateBudgets(asOf);
+			})
+			.catch(() => {
+				if (budget?.id && previous)
+					updateItems((current) => current.map((item) => (item === optimistic ? previous : item)));
+				else if (!budget?.id && visible) deleteItem(tempId);
+				reportFailure('Could not save the budget. The change was reverted; please try again.');
+			});
 	};
 
 	const handleDelete = async () => {
 		if (!budget?.id) return;
-		const previous = items;
+		const previous = items.find((item) => item.id === budget.id);
+		const previousIndex = items.findIndex((item) => item.id === budget.id);
 		deleteItem(budget.id);
 		try {
 			await deleteBudgetDB(budget.id);
 			mutateBudgets(asOf);
 		} catch {
-			updateList(previous);
-			setError('Could not delete this budget. Please try again.');
+			if (previous)
+				updateItems((current) => {
+					if (current.some((item) => item.id === previous.id)) return current;
+					const restored = [...current];
+					restored.splice(Math.min(previousIndex, restored.length), 0, previous);
+					return restored;
+				});
+			reportFailure('Could not delete the budget. The change was reverted; please try again.');
 		}
 	};
 
 	return (
-		<Dialog
-			open={isOpen}
-			onClose={() => {
-				if (!saving) closeFormAction();
-			}}
-		>
+		<Dialog open={isOpen} onClose={closeFormAction}>
 			<DialogTitle className="flex items-center justify-between">
 				<span>{budget?.id ? 'Edit Budget' : 'Add Budget'}</span>
-				<Button onClick={closeFormAction} disabled={saving} size="p-1">
+				<Button onClick={closeFormAction} size="p-1">
 					<XIcon />
 				</Button>
 			</DialogTitle>
@@ -141,16 +142,10 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 
 				<IconPicker name="icon" defaultValue={budget?.icon} />
 
-				{error && (
-					<p role="alert" className="text-sm text-red-600">
-						{error}
-					</p>
-				)}
 				<DialogActions>
 					<div>
 						{budget?.id && (
 							<ConfirmButton
-								disabled={saving}
 								className="w-full justify-center sm:w-auto sm:justify-start"
 								message="This budget will be permanently deleted. This action cannot be undone."
 								size="sm:px-2.5 sm:py-1.5 p-2.5"
@@ -165,7 +160,6 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 					<Button
 						className="w-full justify-center sm:w-auto sm:justify-start"
 						size="sm:px-2.5 sm:py-1.5 p-2.5"
-						loading={saving}
 						type="submit"
 					>
 						Save

@@ -10,7 +10,7 @@ export default function SourceList({}: SourceProps) {
 	const { items: sources, updateList } = useSourceList();
 
 	const handleDragEnd = (event: Parameters<typeof move>[1]) => {
-		if ('canceled' in event && event.canceled) return;
+		if (('canceled' in event && event.canceled) || sources.some((item) => item.id < 0)) return;
 		const newSources = move(sources, event);
 		updateList(newSources);
 		void reorderSources(newSources);

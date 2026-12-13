@@ -59,6 +59,7 @@ export default function TransactionItem({
 						{description}
 					</p>
 					<div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#758292] dark:text-slate-400">
+						{transaction.id < 0 && <span>Saving…</span>}
 						<time dateTime={transaction.date} className="sm:hidden">
 							{displayDate}
 						</time>

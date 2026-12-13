@@ -8,6 +8,8 @@ import {
 } from '@/lib/account/account.actions';
 import { Account } from './account.model';
 import { mutateAccounts } from '@/lib/account/account.utils-api';
+import { useMutationFeedback } from '@/components/MutationFeedback/MutationFeedback';
+import { temporaryId } from '@/lib/shared/temporary-id';
 
 type AccountListContextType = {
 	accounts: Account[];
@@ -27,12 +29,12 @@ export function AccountListProvider({
 	initialAccounts: Account[];
 }) {
 	const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
+	const reportFailure = useMutationFeedback();
 
 	const createAccount = async (data: Omit<Account, 'id'>) => {
-		const tempId = Date.now();
+		const tempId = temporaryId();
 		const optimisticAccount: Account = { ...data, id: tempId };
 
-		const previousAccounts = accounts;
 		setAccounts((prev) => [...prev, optimisticAccount]);
 
 		try {
@@ -41,7 +43,8 @@ export function AccountListProvider({
 			mutateAccounts();
 		} catch (err) {
 			console.error('Create failed', err);
-			setAccounts(previousAccounts); // rollback
+			setAccounts((current) => current.filter((item) => item.id !== tempId));
+			reportFailure('Could not create the account. The change was reverted; please try again.');
 		}
 	};
 
@@ -55,12 +58,16 @@ export function AccountListProvider({
 			mutateAccounts();
 		} catch (err) {
 			console.error('Update failed', err);
-			setAccounts(previousAccounts); // rollback
+			const previous = previousAccounts.find((item) => item.id === update.id);
+			if (previous)
+				setAccounts((current) => current.map((item) => (item === update ? previous : item)));
+			reportFailure('Could not save the account. The change was reverted; please try again.');
 		}
 	};
 
 	const deleteAccount = async (id: number) => {
-		const previousAccounts = accounts;
+		const previous = accounts.find((item) => item.id === id);
+		const index = accounts.findIndex((item) => item.id === id);
 		setAccounts((prev) => prev.filter((current) => current.id !== id));
 
 		try {
@@ -68,7 +75,14 @@ export function AccountListProvider({
 			mutateAccounts();
 		} catch (err) {
 			console.error('Delete failed', err);
-			setAccounts(previousAccounts); // rollback
+			if (previous)
+				setAccounts((current) => {
+					if (current.some((item) => item.id === previous.id)) return current;
+					const restored = [...current];
+					restored.splice(Math.min(index, restored.length), 0, previous);
+					return restored;
+				});
+			reportFailure('Could not delete the account. The change was reverted; please try again.');
 		}
 	};
 

@@ -18,7 +18,11 @@ export default function BudgetFormButton({ children, budget }: BudgetFormButtonP
 
 	return (
 		<>
-			<Button onClick={openDialog} color={budget ? 'default' : 'primary'}>
+			<Button
+				onClick={openDialog}
+				disabled={(budget?.id ?? 0) < 0}
+				color={budget ? 'default' : 'primary'}
+			>
 				{children || (
 					<>
 						<PiggyBankIcon className="size-5" />

@@ -29,6 +29,7 @@ export default function AccountFormButton({
 			<>
 				<Button
 					onClick={openDialog}
+					disabled={(account?.id ?? 0) < 0}
 					className={className}
 					size={size}
 					color={account ? 'default' : 'primary'}

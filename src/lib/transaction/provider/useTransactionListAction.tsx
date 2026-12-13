@@ -9,6 +9,8 @@ import {
 } from '@/lib/transaction/transaction.actions';
 import { mutateTransactions } from '@/lib/transaction/transaction.utils-api';
 import { useAsOf } from '@/lib/shared/date.utils.client';
+import { temporaryId } from '@/lib/shared/temporary-id';
+import { useMutationFeedback } from '@/components/MutationFeedback/MutationFeedback';
 
 export function useTransactionListActions(
 	initialTransactions: Transaction[],
@@ -16,6 +18,7 @@ export function useTransactionListActions(
 ) {
 	const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
 	const asOf = useAsOf();
+	const reportFailure = useMutationFeedback();
 
 	useEffect(() => {
 		setTransactions(initialTransactions);
@@ -23,7 +26,19 @@ export function useTransactionListActions(
 
 	const isFromSource = (transaction: Omit<Transaction, 'id'>) => {
 		if (!source) return false;
-		if (source.type === 'account') return transaction.account?.id === source.id;
+		if (source.type === 'account') {
+			if (transaction.account?.id !== source.id && transaction.destination?.id !== source.id)
+				return false;
+			const month = asOf.slice(0, 7);
+			if (transaction.spreadStart && transaction.spreadEnd) {
+				return (
+					transaction.spreadStart.slice(0, 7) <= month && transaction.spreadEnd.slice(0, 7) >= month
+				);
+			}
+			const date = new Date(transaction.date);
+			const localMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+			return localMonth === month;
+		}
 		if (source.type === 'budget')
 			return (
 				transaction.budget?.id === source.id ||
@@ -34,9 +49,8 @@ export function useTransactionListActions(
 	};
 
 	const createTransaction = async (toCreate: Omit<Transaction, 'id'>) => {
-		const tempId = Date.now();
+		const tempId = temporaryId();
 		const optimisticTransaction: Transaction = { ...toCreate, id: tempId };
-		const previousTransactions = transactions;
 
 		// Only optimistically add if it belongs to the current source
 		if (isFromSource(toCreate)) {
@@ -57,37 +71,40 @@ export function useTransactionListActions(
 			mutateTransactions(toCreate, asOf, source);
 		} catch (err) {
 			console.error('Create failed', err);
-			setTransactions(previousTransactions);
+			setTransactions((current) => current.filter((item) => item.id !== tempId));
 			throw err;
 		}
 	};
 
 	const updateTransaction = async (toUpdate: Transaction) => {
-		const previousTransactions = transactions; // Save the full list before optimistic update
-
-		setTransactions((prev) =>
-			prev.flatMap((current) =>
-				current.id !== toUpdate.id
-					? [current]
-					: source?.type === 'budget' && !isFromSource(toUpdate)
-						? []
-						: [toUpdate],
+		const previous = transactions.find((item) => item.id === toUpdate.id);
+		const previousIndex = transactions.findIndex((item) => item.id === toUpdate.id);
+		const remainsVisible = !source || isFromSource(toUpdate);
+		setTransactions((current) =>
+			current.flatMap((item) =>
+				item.id !== toUpdate.id ? [item] : remainsVisible ? [toUpdate] : [],
 			),
 		);
-
 		try {
 			await updateTransactionAction(toUpdate);
-
 			mutateTransactions(toUpdate, asOf, source);
 		} catch (err) {
-			console.error('Update failed', err);
-			setTransactions(previousTransactions); // Restore old state on failure
+			if (previous)
+				setTransactions((current) => {
+					const existing = current.find((item) => item.id === previous.id);
+					if (existing) return current.map((item) => (item === toUpdate ? previous : item));
+					if (remainsVisible) return current;
+					const restored = [...current];
+					restored.splice(Math.min(previousIndex, restored.length), 0, previous);
+					return restored;
+				});
 			throw err;
 		}
 	};
 
 	const deleteTransaction = async (toDelete: Transaction) => {
-		const previousTransactions = transactions;
+		const previous = transactions.find((item) => item.id === toDelete.id);
+		const index = transactions.findIndex((item) => item.id === toDelete.id);
 		setTransactions((prev) => prev.filter((current) => current.id !== toDelete.id));
 
 		try {
@@ -95,7 +112,14 @@ export function useTransactionListActions(
 			mutateTransactions(toDelete, asOf, source);
 		} catch (err) {
 			console.error('Delete failed', err);
-			setTransactions(previousTransactions);
+			if (previous)
+				setTransactions((current) => {
+					if (current.some((item) => item.id === previous.id)) return current;
+					const restored = [...current];
+					restored.splice(Math.min(index, restored.length), 0, previous);
+					return restored;
+				});
+			reportFailure('Could not delete the transaction. The change was reverted; please try again.');
 		}
 	};
 

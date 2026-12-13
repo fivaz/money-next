@@ -1,4 +1,4 @@
-import { ChangeEvent, Dispatch, FormEvent, SetStateAction, useRef, useState } from 'react';
+import { ChangeEvent, Dispatch, FormEvent, SetStateAction } from 'react';
 import OperationSelector from '@/components/transaction/transaction-form/OperationSelector';
 import { Field, Label } from '@/components/base/fieldset';
 import { Textarea } from '@/components/base/textarea';
@@ -20,6 +20,7 @@ import AccountsSection from '@/components/transaction/transaction-form/AccountsS
 import BudgetAndPaidSection from '@/components/transaction/transaction-form/BudgetAndPaidSection';
 import DateInput from '@/components/transaction/transaction-form/DateInput';
 import { validateSplit } from '@/lib/transaction/split.utils';
+import { useMutationFeedback } from '@/components/MutationFeedback/MutationFeedback';
 
 type TransactionFormProps = {
 	transactionIn: TransactionIn;
@@ -36,34 +37,23 @@ export default function TransactionForm({
 }: TransactionFormProps) {
 	const { createTransaction, updateTransaction, deleteTransaction } = useTransactionList();
 
-	const formRef = useRef<HTMLFormElement | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [saveError, setSaveError] = useState('');
-	const closeForm = () => {
-		if (saving) return;
-		setSaveError('');
-		closeFormAction();
-	};
+	const reportFailure = useMutationFeedback();
+	const closeForm = closeFormAction;
 	const splitError = transactionIn.splitEnabled
 		? validateSplit(Number(transactionIn.amount), transactionIn.allocations)
 		: null;
 
-	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-
-		if (saving || splitError) return;
-		setSaving(true);
-		setSaveError('');
-		try {
-			const transaction = getTransactionFromIn(transactionIn);
-			if (transactionIn?.id) await updateTransaction(transaction);
-			else await createTransaction(transaction);
-			closeFormAction();
-		} catch {
-			setSaveError('Could not save this transaction. Please try again.');
-		} finally {
-			setSaving(false);
-		}
+		if (splitError) return;
+		const transaction = getTransactionFromIn(transactionIn);
+		const request = transactionIn?.id
+			? updateTransaction(transaction)
+			: createTransaction(transaction);
+		closeFormAction();
+		void request.catch(() =>
+			reportFailure('Could not save the transaction. The change was reverted; please try again.'),
+		);
 	};
 
 	const handleDelete = () => {
@@ -83,12 +73,7 @@ export default function TransactionForm({
 		<Dialog size="2xl" open={isOpen} onClose={closeForm}>
 			<DialogTitle className="flex items-center justify-between">
 				<span>{transactionIn?.id ? 'Edit transaction' : 'New transaction'}</span>
-				<Button
-					onClick={closeForm}
-					disabled={saving}
-					aria-label="Close transaction form"
-					size="p-1"
-				>
+				<Button onClick={closeForm} aria-label="Close transaction form" size="p-1">
 					<XIcon />
 				</Button>
 			</DialogTitle>
@@ -97,7 +82,7 @@ export default function TransactionForm({
 				Keep the details of this transaction together in one place.
 			</p>
 
-			<form ref={formRef} className="transaction-form mt-6 space-y-4" onSubmit={handleSubmit}>
+			<form className="transaction-form mt-6 space-y-4" onSubmit={handleSubmit}>
 				<OperationSelector setTransaction={setTransactionIn} transaction={transactionIn} />
 
 				<Field>
@@ -177,11 +162,6 @@ export default function TransactionForm({
 					<RecurringSection transaction={transactionIn} handleChange={handleChange} />
 				)}
 
-				{saveError && (
-					<p role="alert" className="text-sm text-red-600">
-						{saveError}
-					</p>
-				)}
 				<DialogActions>
 					<div>
 						{transactionIn?.id > 0 && (
@@ -204,7 +184,6 @@ export default function TransactionForm({
 						type="submit"
 						color="primary"
 						disabled={!!splitError}
-						loading={saving}
 					>
 						Save
 					</Button>

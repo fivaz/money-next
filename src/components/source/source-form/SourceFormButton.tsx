@@ -17,7 +17,11 @@ export default function SourceFormButton({ children, source }: SourceFormButtonP
 
 	return (
 		<>
-			<Button onClick={openDialog} color={source ? 'default' : 'primary'}>
+			<Button
+				onClick={openDialog}
+				disabled={(source?.id ?? 0) < 0}
+				color={source ? 'default' : 'primary'}
+			>
 				{children || (
 					<>
 						<LandmarkIcon className="size-5" />

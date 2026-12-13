@@ -20,7 +20,11 @@ export default function SourceItem({ source, index }: SourceItemProps) {
 			className="rounded-2xl border border-slate-200 bg-white p-[18px] shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]"
 		>
 			<div className="flex items-center gap-2.5">
-				<DragHandle handleRef={handleRef} label={`Reorder source ${source.name}`} />
+				<DragHandle
+					handleRef={handleRef}
+					label={`Reorder source ${source.name}`}
+					disabled={source.id < 0}
+				/>
 				<span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-[#fff3d5] text-[#b67c0e] dark:bg-amber-900/40 dark:text-amber-300">
 					<IconView className="size-[18px]" name={source.icon} />
 				</span>
@@ -28,7 +32,9 @@ export default function SourceItem({ source, index }: SourceItemProps) {
 					<p className="truncate text-sm font-bold text-[#202c3a] dark:text-[#eef2f7]">
 						{source.name}
 					</p>
-					<p className="mt-0.5 text-xs text-[#758292] dark:text-slate-400">Income source</p>
+					<p className="mt-0.5 text-xs text-[#758292] dark:text-slate-400">
+						{source.id < 0 ? 'Saving…' : 'Income source'}
+					</p>
 				</div>
 				<SourceFormButton source={source}>
 					<PencilIcon className="size-4 shrink-0" />

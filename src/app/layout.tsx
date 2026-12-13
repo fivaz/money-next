@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { ThemeProvider } from 'next-themes';
 import PromptProvider from '@/components/Prompt/PromptProvider';
+import { MutationFeedbackProvider } from '@/components/MutationFeedback/MutationFeedback';
 
 const APP_NAME = 'Money';
 const APP_DEFAULT_TITLE = 'Money';
@@ -70,11 +71,13 @@ export default async function RootLayout({
 			<head />
 			<body>
 				<ThemeProvider attribute="class">
-					<PromptProvider>
-						<div className="min-h-screen bg-[#f5f7f9] text-[#202c3a] dark:bg-[#15202c] dark:text-slate-100">
-							{children}
-						</div>
-					</PromptProvider>
+					<MutationFeedbackProvider>
+						<PromptProvider>
+							<div className="min-h-screen bg-[#f5f7f9] text-[#202c3a] dark:bg-[#15202c] dark:text-slate-100">
+								{children}
+							</div>
+						</PromptProvider>
+					</MutationFeedbackProvider>
 				</ThemeProvider>
 			</body>
 		</html>
