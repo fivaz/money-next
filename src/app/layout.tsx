@@ -71,7 +71,9 @@ export default async function RootLayout({
 			<body>
 				<ThemeProvider attribute="class">
 					<PromptProvider>
-						<div className="min-h-screen bg-gray-100 dark:bg-gray-900">{children}</div>
+						<div className="min-h-screen bg-[#f5f7f9] text-[#202c3a] dark:bg-[#15202c] dark:text-slate-100">
+							{children}
+						</div>
 					</PromptProvider>
 				</ThemeProvider>
 			</body>

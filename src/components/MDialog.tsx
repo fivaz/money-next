@@ -22,7 +22,7 @@ export default function MDialog({ isOpen, onClose, children }: DialogProps) {
 					leaveFrom="opacity-100"
 					leaveTo="opacity-0"
 				>
-					<div className="fixed inset-0 bg-gray-500/30 transition-opacity" />
+					<div className="fixed inset-0 bg-slate-950/40 transition-opacity" />
 				</TransitionChild>
 
 				{/* Dialog Panel */}
@@ -37,7 +37,7 @@ export default function MDialog({ isOpen, onClose, children }: DialogProps) {
 							leaveFrom="opacity-100 translate-y-0 sm:scale-100"
 							leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
 						>
-							<DialogPanel className="relative transform rounded-lg bg-gray-50 px-4 pt-5 pb-4 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md sm:p-6 dark:bg-gray-800">
+							<DialogPanel className="relative transform rounded-2xl bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md sm:p-6 dark:bg-gray-800">
 								{children}
 							</DialogPanel>
 						</TransitionChild>

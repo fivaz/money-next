@@ -27,7 +27,12 @@ export default function AccountFormButton({
 	return (
 		<>
 			<>
-				<Button onClick={openDialog} className={className} size={size}>
+				<Button
+					onClick={openDialog}
+					className={className}
+					size={size}
+					color={account ? 'default' : 'primary'}
+				>
 					{children || (
 						<>
 							<VaultIcon className="size-5" />

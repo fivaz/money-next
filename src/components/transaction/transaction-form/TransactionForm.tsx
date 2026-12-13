@@ -80,9 +80,9 @@ export default function TransactionForm({
 	};
 
 	return (
-		<Dialog open={isOpen} onClose={closeForm}>
+		<Dialog size="2xl" open={isOpen} onClose={closeForm}>
 			<DialogTitle className="flex items-center justify-between">
-				<span>{transactionIn?.id ? 'Edit Transaction' : 'Add Transaction'}</span>
+				<span>{transactionIn?.id ? 'Edit transaction' : 'New transaction'}</span>
 				<Button
 					onClick={closeForm}
 					disabled={saving}
@@ -93,7 +93,11 @@ export default function TransactionForm({
 				</Button>
 			</DialogTitle>
 
-			<form ref={formRef} className="mt-4 space-y-4" onSubmit={handleSubmit}>
+			<p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+				Keep the details of this transaction together in one place.
+			</p>
+
+			<form ref={formRef} className="mt-6 space-y-5" onSubmit={handleSubmit}>
 				<OperationSelector setTransaction={setTransactionIn} transaction={transactionIn} />
 
 				<Field>
@@ -106,8 +110,8 @@ export default function TransactionForm({
 					/>
 				</Field>
 
-				<div className="grid grid-cols-3 gap-4">
-					<Field className="col-span-2">
+				<div className="grid grid-cols-2 gap-4">
+					<Field>
 						<Label>Date</Label>
 						<DateInput
 							name="date"
@@ -118,7 +122,7 @@ export default function TransactionForm({
 						/>
 					</Field>
 
-					<Field className="col-span-1">
+					<Field>
 						<Label>Amount</Label>
 						<MoneyInput
 							required
@@ -197,6 +201,7 @@ export default function TransactionForm({
 						className="w-full justify-center sm:w-auto sm:justify-start"
 						size="sm:px-2.5 sm:py-1.5 p-2.5"
 						type="submit"
+						color="primary"
 						disabled={!!splitError}
 						loading={saving}
 					>

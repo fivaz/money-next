@@ -67,9 +67,12 @@ export default async function OverviewPage({ searchParams }: Props) {
 		<section className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-4">
 				<div>
+					<p className="mb-2 text-[11px] font-extrabold tracking-[.13em] text-amber-700 uppercase dark:text-amber-400">
+						Your money, at a glance
+					</p>
 					<Heading>Overview</Heading>
 					<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-						Understand how your money moves over time.
+						A clearer view of where your money goes.
 					</p>
 				</div>
 				<DateSwitcher />

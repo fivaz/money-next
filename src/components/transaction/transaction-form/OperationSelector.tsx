@@ -22,26 +22,26 @@ const operations: {
 		value: 'expense',
 		label: 'Expense',
 		Icon: <TrendingDownIcon className="size-5" />,
-		activeClass: 'bg-red-500 text-white dark:bg-red-600 dark:text-red-50',
+		activeClass: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white',
 	},
 	{
 		value: 'transfer',
 		label: 'Transfer',
 		Icon: <ArrowRightLeft className="size-5" />,
-		activeClass: 'bg-blue-500 text-white dark:bg-blue-600 dark:text-blue-50',
+		activeClass: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white',
 	},
 	{
 		value: 'income',
 		label: 'Income',
 		Icon: <TrendingUpIcon className="size-5" />,
-		activeClass: 'bg-green-500 text-white dark:bg-green-600 dark:text-green-50',
+		activeClass: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white',
 	},
 ];
 
 export default function OperationSelector({ transaction, setTransaction }: RadioGroupProps) {
 	return (
 		<RadioGroup
-			className="grid grid-cols-3 gap-x-1 rounded-full p-1 text-center text-xs leading-5 font-semibold ring-1 ring-gray-200 ring-inset"
+			className="grid grid-cols-3 gap-x-1 rounded-xl bg-slate-100 p-1 text-center text-sm leading-5 font-semibold dark:bg-slate-800"
 			value={transaction.operation}
 			name="operation"
 			onChange={(operation) => {
@@ -57,7 +57,7 @@ export default function OperationSelector({ transaction, setTransaction }: Radio
 					value={op.value}
 					className={({ checked }) =>
 						clsx(
-							'flex cursor-pointer items-center justify-center gap-1 rounded-full px-2.5 py-1',
+							'flex cursor-pointer items-center justify-center gap-2 rounded-lg px-2.5 py-2',
 							checked ? op.activeClass : 'text-gray-600 dark:text-gray-300',
 						)
 					}

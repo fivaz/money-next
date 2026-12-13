@@ -59,14 +59,14 @@ export default function AccountItem({ account, index, asOf }: AccountItemProps) 
 					orderDesc={orderDesc}
 					source={{ type: 'account', id: account.id }}
 				>
-					<li className="rounded-lg border border-gray-300 bg-gray-50 dark:border-gray-600 dark:bg-gray-800">
-						<div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-gray-300 bg-gray-50 p-3 dark:border-gray-600 dark:bg-gray-800">
+					<li className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]">
+						<div className="flex flex-col gap-2 border-b border-slate-200 bg-[#f7f9fb] p-4 dark:border-slate-700 dark:bg-[#253243]">
 							<div className="flex flex-col justify-between gap-1 md:flex-row">
 								<div className="flex items-center gap-2 truncate">
 									<DragHandle handleRef={handleRef} label={`Reorder account ${account.name}`} />
-									<Text>
+									<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
 										<IconView className="size-5" name={account.icon} />
-									</Text>
+									</span>
 
 									<Strong className="min-w-0 flex-1 truncate">{account.name}</Strong>
 								</div>
@@ -120,7 +120,7 @@ export default function AccountItem({ account, index, asOf }: AccountItemProps) 
 							)}
 						</AnimatePresence>
 
-						<DisclosureButton className="flex w-full justify-center p-2">
+						<DisclosureButton className="flex w-full justify-center border-t border-slate-100 p-2 text-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
 							<Text>
 								<ChevronDownIcon className={clsx(open && 'rotate-180 transform')} />
 							</Text>

@@ -40,7 +40,7 @@ export default function TransactionItem({
 	}, [transaction.date]);
 
 	return (
-		<li className="flex items-start justify-between bg-white px-3 py-2 dark:bg-gray-700">
+		<li className="flex items-start justify-between gap-2 bg-white px-4 py-3 dark:bg-[#1e2a38]">
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center gap-2 truncate">
 					<Text className="block w-10 md:hidden">{date.short}</Text>
@@ -59,7 +59,7 @@ export default function TransactionItem({
 
 					<Strong>
 						<IconView
-							className="size-4 shrink-0 text-yellow-500"
+							className="size-4 shrink-0 text-amber-600"
 							name={part?.budget?.icon ?? transaction.budget?.icon}
 						/>
 					</Strong>
@@ -80,7 +80,7 @@ export default function TransactionItem({
 						{transaction.allocations!.map((child, index) => (
 							<div
 								key={child.id ?? index}
-								className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md bg-gray-50 px-2 py-1 text-xs dark:bg-gray-800"
+								className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-[#f7f9fb] px-3 py-2 text-xs dark:bg-[#253243]"
 							>
 								<span className="flex min-w-0 flex-wrap items-center gap-1.5">
 									<IconView name={child.budget?.icon} className="size-3.5 shrink-0" />

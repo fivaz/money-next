@@ -24,6 +24,8 @@ import {
 import type { Account } from '@/lib/account/account.model';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
 import IconView from '@/components/icon-picker/IconView';
+import { useActualBalance } from '@/lib/balance/balance.utils';
+import { useAsOf } from '@/lib/shared/date.utils.client';
 
 ChartJS.register(
 	ArcElement,
@@ -56,7 +58,7 @@ const monthLabel = (month: string) =>
 		new Date(`${month}-01T00:00:00Z`),
 	);
 const card =
-	'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800';
+	'rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]';
 
 export default function OverviewCharts({
 	accounts,
@@ -69,6 +71,8 @@ export default function OverviewCharts({
 	periods: OverviewPeriod[];
 	timezone: string;
 }) {
+	const asOf = useAsOf();
+	const totalBalance = useActualBalance(asOf);
 	const [range, setRange] = useState<(typeof ranges)[number]>(6);
 	const [trendAccount, setTrendAccount] = useState<number | null>(accounts[0]?.id ?? null);
 	const [budgetAccount, setBudgetAccount] = useState<number | null>(accounts[0]?.id ?? null);
@@ -267,8 +271,8 @@ export default function OverviewCharts({
 	};
 
 	return (
-		<div className="space-y-5">
-			<div className="flex flex-wrap items-center justify-between gap-3">
+		<div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+			<div className="order-0 flex flex-wrap items-center justify-between gap-3 lg:col-span-5">
 				<div>
 					<p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Time range</p>
 					<p className="text-xs text-gray-500 dark:text-gray-400">Ending on the selected date</p>
@@ -296,11 +300,13 @@ export default function OverviewCharts({
 					))}
 				</div>
 			</div>
-			<p className="text-sm text-gray-500 dark:text-gray-400">
-				Totals and monthly figures use the account selected in the income and expenses chart.
+			<p className="order-0 text-sm text-gray-500 lg:col-span-5 dark:text-gray-400">
+				Total balance covers all accounts. Income, expenses and delta use the account selected in
+				the chart.
 			</p>
-			<div className="grid gap-3 sm:grid-cols-3">
+			<div className="order-0 grid gap-3 sm:grid-cols-2 lg:col-span-5 xl:grid-cols-4">
 				{[
+					{ label: 'Total balance', value: totalBalance, color: 'text-slate-800 dark:text-white' },
 					{
 						label: 'Income',
 						value: totals.income,
@@ -319,12 +325,15 @@ export default function OverviewCharts({
 					<div key={item.label} className={card}>
 						<p className="text-sm text-gray-500 dark:text-gray-400">{item.label}</p>
 						<p className={clsx('mt-2 text-xl font-semibold tabular-nums', item.color)}>
-							{currency(item.value)}
+							{item.value === undefined ? '—' : currency(item.value)}
 						</p>
 					</div>
 				))}
 			</div>
-			<section className={card} aria-labelledby="overview-trend-title">
+			<section
+				className={clsx(card, 'order-1 lg:col-span-3')}
+				aria-labelledby="overview-trend-title"
+			>
 				<AccountSelector
 					label="Account for income, expenses and delta"
 					accounts={accounts}
@@ -353,7 +362,10 @@ export default function OverviewCharts({
 					<p className="py-16 text-center text-sm text-gray-500">No transactions in this period.</p>
 				)}
 			</section>
-			<section className={card} aria-labelledby="overview-budget-title">
+			<section
+				className={clsx(card, 'order-3 lg:col-span-5')}
+				aria-labelledby="overview-budget-title"
+			>
 				<AccountSelector
 					label="Account for spending by budget"
 					accounts={accounts}
@@ -383,7 +395,10 @@ export default function OverviewCharts({
 					<p className="py-16 text-center text-sm text-gray-500">No expenses in this period.</p>
 				)}
 			</section>
-			<section className={card} aria-labelledby="overview-allocation-title">
+			<section
+				className={clsx(card, 'order-2 lg:col-span-2')}
+				aria-labelledby="overview-allocation-title"
+			>
 				<AccountSelector
 					label="Account for income by budget spending"
 					accounts={accounts}
@@ -444,7 +459,7 @@ export default function OverviewCharts({
 				</ul>
 			</section>
 
-			<details className={card}>
+			<details className={clsx(card, 'order-4 lg:col-span-5')}>
 				<summary className="cursor-pointer font-semibold text-gray-900 dark:text-white">
 					Monthly figures
 				</summary>
@@ -474,10 +489,11 @@ export default function OverviewCharts({
 					</table>
 				</div>
 			</details>
-			<p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+			<p className="order-5 text-xs leading-relaxed text-gray-500 lg:col-span-5 dark:text-gray-400">
 				The cash-flow chart includes paid and unpaid transactions through the selected date. Budget
 				charts use paid transactions and cover complete months, as on the Budgets page. Transfers
-				between accounts are excluded; recurring transactions are counted in each applicable month.
+				count as income or expenses for the selected account; recurring transactions are counted in
+				each applicable month.
 			</p>
 		</div>
 	);

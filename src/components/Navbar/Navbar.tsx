@@ -12,13 +12,18 @@ export default function Navbar() {
 	const commitHash = `current commit: ${process.env.NEXT_PUBLIC_COMMIT_HASH || 'unknown'}`;
 
 	return (
-		<nav className="bg-white pt-[env(safe-area-inset-top)] shadow-xs dark:bg-gray-800">
+		<nav className="border-b border-[#e8edf1] bg-white pt-[env(safe-area-inset-top)] dark:border-slate-700 dark:bg-[#1e2a38]">
 			<>
-				<div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-					<div className="flex h-16 justify-between gap-2">
+				<div className="mx-auto max-w-[1376px] px-4 sm:px-6 lg:px-8">
+					<div className="flex h-[70px] justify-between gap-2">
 						<div className="flex min-w-0">
 							<Tooltip message={commitHash}>
-								<Logo className="size-10 self-center" />
+								<span className="flex items-center gap-2 self-center">
+									<Logo className="size-9" />
+									<span className="hidden text-[22px] font-extrabold tracking-tight text-slate-800 sm:block dark:text-white">
+										money
+									</span>
+								</span>
 							</Tooltip>
 							<Suspense fallback={<Skeleton />}>
 								<NavLinks />

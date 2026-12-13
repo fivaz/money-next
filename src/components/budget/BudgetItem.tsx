@@ -52,21 +52,21 @@ export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
 	};
 
 	return (
-		<Disclosure ref={ref} as="div" defaultOpen>
+		<Disclosure ref={ref} as="div">
 			{({ open }) => (
-				<li className="rounded-lg border border-gray-300 bg-gray-50 dark:border-gray-600 dark:bg-gray-800">
+				<li className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]">
 					<TransactionListProvider
 						source={{ type: 'budget', id: budget.id }}
 						initialTransactions={initialTransactions ?? []}
 						orderDesc={orderDesc}
 					>
-						<div className="rounded-x-lg flex flex-col gap-2 rounded-t-lg border-b border-gray-300 p-3 dark:border-gray-600">
-							<div className="flex items-center justify-between">
+						<div className="flex flex-col gap-4 border-b border-slate-100 p-4 dark:border-slate-700">
+							<div className="flex flex-wrap items-center justify-between gap-3">
 								<div className="flex items-center gap-2 truncate">
 									<DragHandle handleRef={handleRef} label={`Reorder budget ${budget.name}`} />
-									<Text>
+									<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
 										<IconView className="size-5" name={budget.icon} />
-									</Text>
+									</span>
 
 									<Strong className="min-w-0 flex-1 truncate">{budget.name}</Strong>
 								</div>
@@ -117,7 +117,7 @@ export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
 							)}
 						</AnimatePresence>
 
-						<DisclosureButton className="flex w-full justify-center p-2">
+						<DisclosureButton className="flex w-full justify-center p-2 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800">
 							<Text>
 								<ChevronDownIcon className={clsx(open && 'rotate-180 transform')} />
 							</Text>

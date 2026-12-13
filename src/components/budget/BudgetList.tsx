@@ -36,7 +36,7 @@ export default function BudgetList() {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="sticky top-0 z-10 -m-2 flex flex-wrap justify-between gap-5 bg-gray-100 p-2 sm:-mt-14 sm:ml-32 sm:flex-row sm:justify-end dark:bg-gray-900">
+			<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]">
 				<div className="flex items-center gap-2">
 					<Tooltip
 						message={`total budget: ${formatMoney(totalAmount)} ${totalAccumulativeAmount >= 0 ? '+' : '-'} ${formatMoney(totalAccumulativeAmount)}`}
@@ -73,7 +73,7 @@ export default function BudgetList() {
 				<BudgetFormButton />
 			</div>
 
-			<ul className="mt-4 space-y-2">
+			<ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 				<DragDropProvider onDragEnd={handleDragEnd}>
 					{budgets.map((budget, index) => (
 						<BudgetItem index={index} key={budget.id} budget={budget} asOf={asOf} />

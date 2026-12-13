@@ -49,7 +49,7 @@ export default function TransactionItemAmount({
 	return (
 		<span className={clsx({ [colorClass]: amount !== 0 })}>
 			<>
-				${amount !== 0 && ` ${sign}`}
+				CHF {amount !== 0 && ` ${sign}`}
 				{formatMoney(amount)}
 			</>
 		</span>

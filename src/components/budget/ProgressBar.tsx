@@ -41,11 +41,11 @@ export default function ProgressBar({ budget, transactions }: ProgressBarProps) 
 	const progressColor = exceeded ? 'bg-red-600' : 'bg-yellow-500';
 
 	return (
-		<div className="flex items-center gap-2">
-			<div className="relative h-3 flex-1 rounded-full bg-gray-200">
+		<div className="flex flex-wrap items-center gap-2">
+			<div className="relative h-2 min-w-20 flex-1 rounded-full bg-slate-100 dark:bg-slate-700">
 				<div
 					className={clsx(
-						'relative h-3 rounded-full transition-all duration-300 ease-in-out',
+						'relative h-2 rounded-full transition-all duration-300 ease-in-out',
 						progressColor,
 					)}
 					style={{ width: `${progressPercentage}%` }}

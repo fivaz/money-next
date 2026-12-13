@@ -22,7 +22,7 @@ export default function MoneyText({
 	return (
 		<span className={clsx({ [colorClass]: addColor && moneyInCents !== 0 }, className)}>
 			<>
-				${addSign && moneyInCents !== 0 && ` ${sign}`}
+				CHF {addSign && moneyInCents !== 0 && ` ${sign}`}
 				{formatMoney(moneyInCents)}
 			</>
 		</span>

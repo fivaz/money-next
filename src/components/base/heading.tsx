@@ -12,7 +12,7 @@ export function Heading({ className, level = 1, ...props }: HeadingProps) {
 			{...props}
 			className={clsx(
 				className,
-				'text-2xl/8 font-semibold text-zinc-950 sm:text-3xl dark:text-white',
+				'text-3xl font-bold tracking-tight text-slate-800 sm:text-[32px] dark:text-white',
 			)}
 		/>
 	);

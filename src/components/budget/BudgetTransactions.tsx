@@ -8,7 +8,7 @@ export default function BudgetTransactions({ budgetId }: { budgetId: number }) {
 	const { transactions } = useTransactionList();
 	const asOf = useAsOf();
 	return (
-		<ul role="list" className="divide-y divide-gray-300 dark:divide-gray-600">
+		<ul role="list" className="divide-y divide-slate-100 dark:divide-slate-700">
 			{transactions.flatMap((transaction) => {
 				if ((transaction.allocations?.length ?? 0) < 2) {
 					if (transaction.budget?.id !== budgetId || !partInMonth({}, transaction, asOf)) return [];

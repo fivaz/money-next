@@ -23,7 +23,7 @@ export default function SourceList({}: SourceProps) {
 					No sources have a value on this date yet.
 				</p>
 			)}
-			<ul className="space-y-2">
+			<ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 				<DragDropProvider onDragEnd={handleDragEnd}>
 					{sources.map((source, index) => (
 						<SourceItem index={index} key={source.id} source={source} />

@@ -5,15 +5,14 @@ import type { ButtonColor, ButtonProps } from './Button/utils';
 const disabledClasses = 'opacity-50 cursor-not-allowed';
 
 const baseClasses =
-	'flex items-center gap-2 cursor-pointer rounded-md text-sm font-semibold shadow-xs transition-colors';
+	'inline-flex items-center justify-center gap-2 cursor-pointer rounded-xl text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500';
 
 const colorClasses: Record<ButtonColor, string> = {
 	default:
-		'border border-gray-200 dark:border-gray-400 bg-white text-amber-500 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-yellow-500 dark:ring-0 dark:hover:bg-white/20',
-	primary:
-		'border border-gray-200 dark:border-gray-400 bg-yellow-500 text-white hover:bg-yellow-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500',
+		'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
+	primary: 'border border-[#eab03a] bg-[#eab03a] text-white hover:bg-[#dca229]',
 	secondary:
-		'border border-gray-200 dark:border-gray-400 bg-yellow-50 text-yellow-600 hover:bg-yellow-100',
+		'border border-amber-100 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200',
 	red: 'bg-red-500 text-white hover:bg-red-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500',
 };
 

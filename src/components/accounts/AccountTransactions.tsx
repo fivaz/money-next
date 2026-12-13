@@ -10,7 +10,7 @@ export default function AccountTransactions({ accountId }: AccountTransactionsPr
 	const { transactions } = useTransactionList();
 
 	return (
-		<ul role="list" className="divide-y divide-gray-300 dark:divide-gray-600">
+		<ul role="list" className="divide-y divide-slate-100 dark:divide-slate-700">
 			{transactions.map((transaction) => (
 				<TransactionItem key={transaction.id} transaction={transaction} accountId={accountId} />
 			))}

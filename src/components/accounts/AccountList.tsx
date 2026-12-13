@@ -24,14 +24,14 @@ export default function AccountList() {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex justify-end gap-5">
+			<div className="flex flex-wrap justify-end gap-2">
 				<StatementImport accounts={accounts} />
 				<AccountFormButton size="p-2">
 					<VaultIcon className="size-5" />
 					<span>Add Account</span>
 				</AccountFormButton>
 			</div>
-			<ul className="space-y-2">
+			<ul className="space-y-4">
 				<DragDropProvider onDragEnd={handleDragEnd}>
 					{accounts.map((account, index) => (
 						<AccountItem index={index} key={account.id} account={account} asOf={asOf} />

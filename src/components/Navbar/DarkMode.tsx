@@ -27,15 +27,15 @@ export default function DarkMode({ className }: { className?: string }) {
 			onChange={() => setTheme(isDark ? 'light' : 'dark')}
 			className={clsx(
 				className,
-				'relative inline-flex h-8 w-14 items-center rounded-full ring-2 ring-gray-500 transition-colors outline-none dark:focus:ring-white',
+				'inline-flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-amber-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
 			)}
 		>
 			<span className="sr-only">Toggle Dark Mode</span>
-			<span className="absolute left-1 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md transition-all dark:left-7 dark:bg-gray-800">
+			<span className="flex items-center justify-center">
 				{isDark ? (
-					<Sun className="size-5 text-yellow-500" aria-hidden="true" />
+					<Sun className="size-4 text-yellow-500" aria-hidden="true" />
 				) : (
-					<Moon className="size-5 text-indigo-500" aria-hidden="true" />
+					<Moon className="size-4 text-slate-500" aria-hidden="true" />
 				)}
 			</span>
 		</Switch>

@@ -19,7 +19,15 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
 
 	return (
 		<main className="flex flex-col gap-5">
-			<Heading>Budgets</Heading>
+			<div>
+				<p className="mb-2 text-[11px] font-extrabold tracking-[.13em] text-amber-700 uppercase dark:text-amber-400">
+					Make room for what matters
+				</p>
+				<Heading>Budgets</Heading>
+				<p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+					Keep track of your spending, one budget at a time.
+				</p>
+			</div>
 			<BudgetListProvider initialItems={budgets}>
 				<Suspense fallback={<BudgetListSkeleton />}>
 					<BudgetList />

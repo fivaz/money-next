@@ -20,8 +20,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
 	return (
 		<main className="flex flex-col gap-5">
-			<div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-				<Heading>Transactions</Heading>
+			<div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+				<div>
+					<p className="mb-2 text-[11px] font-extrabold tracking-[.13em] text-amber-700 uppercase dark:text-amber-400">
+						Your money in motion
+					</p>
+					<Heading>Transactions</Heading>
+					<p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+						Manage your accounts and follow every transaction.
+					</p>
+				</div>
 				<div className="flex gap-3">
 					<Suspense fallback={<DateSwitcherSkeleton />}>
 						<DateSwitcher />

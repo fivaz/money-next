@@ -16,7 +16,7 @@ export default function Layout({
 			</header>
 
 			<TimezoneInitializer />
-			<main className="mx-auto max-w-7xl px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-8 lg:px-8">
+			<main className="mx-auto max-w-[1376px] px-4 pt-7 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-9 sm:pb-10 lg:px-8">
 				{children}
 			</main>
 			<Suspense>
