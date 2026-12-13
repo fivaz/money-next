@@ -1,5 +1,5 @@
 'use client';
-import { Strong, Text } from '@/components/base/text';
+import { Text } from '@/components/base/text';
 import { type Account } from '@/lib/account/account.model';
 import {
 	ArrowDown01Icon,
@@ -24,8 +24,6 @@ import { useAccountBalance, useAccountTransactions } from '@/lib/transaction/tra
 import AccountTransactions from '@/components/accounts/AccountTransactions';
 import { Transaction } from '@/lib/transaction/transaction.model';
 
-import TotalIcon from '@/components/icons/TotalIcon';
-import MoneyText from '@/components/MoneyText';
 import Button from '@/components/Button';
 import { toIsoAtNoon } from '@/lib/shared/date.utils';
 
@@ -63,19 +61,31 @@ export default function AccountItem({ account, index, asOf }: AccountItemProps) 
 						<div className="flex flex-col gap-2 border-b border-slate-200 bg-[#f7f9fb] p-4 dark:border-slate-700 dark:bg-[#253243]">
 							<div className="flex flex-col justify-between gap-1 md:flex-row">
 								<div className="flex items-center gap-2 truncate">
-									<DragHandle handleRef={handleRef} label={`Reorder account ${account.name}`} />
+									<DragHandle
+										handleRef={handleRef}
+										label={`Reorder account ${account.name}`}
+										disabled={account.id < 0}
+									/>
 									<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
 										<IconView className="size-5" name={account.icon} />
 									</span>
 
-									<Strong className="min-w-0 flex-1 truncate">{account.name}</Strong>
+									<span className="min-w-0 flex-1 truncate text-sm font-bold text-[#202c3a] dark:text-[#eef2f7]">
+										{account.name}
+									</span>
+									{account.id < 0 && <span className="text-xs text-slate-500">Saving…</span>}
 								</div>
 
 								<div className="flex shrink-0 items-center justify-between gap-2 md:justify-start">
-									<Text className="flex items-center gap-2">
-										<TotalIcon className="size-4" />
-										<MoneyText className="shrink-0">{balance}</MoneyText>
-									</Text>
+									<div className="text-right">
+										<span className="block text-sm font-bold text-[#202c3a] tabular-nums dark:text-[#eef2f7]">
+											{new Intl.NumberFormat('de-CH', {
+												style: 'currency',
+												currency: 'CHF',
+											}).format(balance / 100)}
+										</span>
+										<span className="text-[11px] text-[#758292] dark:text-slate-400">Balance</span>
+									</div>
 
 									<div className="flex gap-2">
 										<Button onClick={() => setOrderDesc((order) => !order)}>
