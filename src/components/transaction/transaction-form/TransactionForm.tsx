@@ -134,21 +134,23 @@ export default function TransactionForm({
 				<BudgetAndPaidSection transactionIn={transactionIn} setTransactionIn={setTransactionIn} />
 
 				<div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-					<Field>
-						<div className="flex items-center gap-2">
-							<Label>Reference date</Label>
-							<Tooltip message="Moves the transaction to another date’s budget">
-								<InfoIcon className="size-4" />
-							</Tooltip>
-						</div>
-						<Input
-							className="mt-2"
-							name="referenceDate"
-							type="date"
-							value={transactionIn.referenceDate}
-							onChange={handleChange}
-						/>
-					</Field>
+					{!transactionIn.splitEnabled && (
+						<Field>
+							<div className="flex items-center gap-2">
+								<Label>Reference date</Label>
+								<Tooltip message="Moves the transaction to another date’s budget">
+									<InfoIcon className="size-4" />
+								</Tooltip>
+							</div>
+							<Input
+								className="mt-2"
+								name="referenceDate"
+								type="date"
+								value={transactionIn.referenceDate}
+								onChange={handleChange}
+							/>
+						</Field>
+					)}
 					<Field>
 						<Label>Status</Label>
 						<div className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-gray-200 px-3 sm:min-h-9 dark:border-gray-700">

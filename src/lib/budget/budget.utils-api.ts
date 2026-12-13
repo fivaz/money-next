@@ -7,8 +7,9 @@ import { useAsOf } from '@/lib/shared/date.utils.client';
 
 const getBudgetUrl = (asOf: string) => `/api/${API.BUDGETS}?${dateParams(asOf)}`;
 
-export const useBudgets = () => {
-	const asOf = useAsOf();
+export const useBudgets = (date?: string) => {
+	const currentDate = useAsOf();
+	const asOf = date || currentDate;
 	const { data: budgetsData, isLoading } = useSWR<Budget[]>(getBudgetUrl(asOf), fetcher);
 
 	const budgets = budgetsData || [];

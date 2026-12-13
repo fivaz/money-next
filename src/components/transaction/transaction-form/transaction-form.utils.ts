@@ -4,7 +4,13 @@ import type { Budget } from '@/lib/budget/budget.model';
 
 export type OperationType = 'income' | 'expense' | 'transfer';
 
-export type DraftAllocation = { budget: Budget | null; amount: number };
+export type DraftAllocation = {
+	id?: number;
+	budget: Budget | null;
+	amount: number;
+	description: string;
+	referenceDate: string;
+};
 export type TransactionIn = Omit<Transaction, 'allocations'> & {
 	operation: OperationType;
 	splitEnabled: boolean;
@@ -39,7 +45,13 @@ export const getEmptyTransactionIn = (
 		splitEnabled: (transaction?.allocations?.length ?? 0) > 1,
 		allocations:
 			(transaction?.allocations?.length ?? 0) > 1
-				? transaction!.allocations!.map((part) => ({ budget: part.budget, amount: part.amount }))
+				? transaction!.allocations!.map((part) => ({
+						id: part.id,
+						budget: part.budget,
+						amount: part.amount,
+						description: part.description ?? transaction?.description ?? '',
+						referenceDate: part.referenceDate ?? transaction?.referenceDate ?? '',
+					}))
 				: [],
 	};
 };
@@ -52,9 +64,8 @@ export const getTransactionFromIn = (transactionIn: TransactionIn): Transaction 
 	return {
 		...rest,
 		budget: splitEnabled ? null : rest.budget,
-		allocations: splitEnabled
-			? allocations.map((part) => ({ budget: part.budget!, amount: part.amount }))
-			: [],
+		referenceDate: splitEnabled ? '' : rest.referenceDate,
+		allocations: splitEnabled ? allocations.map((part) => ({ ...part })) : [],
 		destination: isTransfer ? rest.destination : null,
 		amount: operation === 'income' ? Math.abs(rest.amount) : -Math.abs(rest.amount), // expense or transfer → negative
 	};

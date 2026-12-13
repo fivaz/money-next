@@ -1,4 +1,5 @@
 import type { Transaction } from '@/lib/transaction/transaction.model';
+import { partInMonth, splitBudgetAmount } from '@/lib/transaction/split.utils';
 import { parseISO, getDate, getHours, getMinutes, getSeconds, getMilliseconds } from 'date-fns';
 
 export const sortTransactions = (a: Transaction, b: Transaction, desc: boolean = true) => {
@@ -25,20 +26,30 @@ export const sortTransactions = (a: Transaction, b: Transaction, desc: boolean =
 	return desc ? timeB - timeA : timeA - timeB;
 };
 
-export const getBudgetAmount = (transaction: Transaction, budgetId: number): number => {
+export const getBudgetAmount = (
+	transaction: Transaction,
+	budgetId: number,
+	asOf?: string,
+): number => {
 	if ((transaction.allocations?.length ?? 0) > 1) {
-		const part = transaction.allocations!.find((allocation) => allocation.budget.id === budgetId);
-		return part ? Math.sign(transaction.amount) * part.amount : 0;
+		return splitBudgetAmount(transaction, transaction.allocations!, budgetId, asOf);
 	}
-	return transaction.budget?.id === budgetId ? transaction.amount : 0;
+	return transaction.budget?.id === budgetId && (!asOf || partInMonth({}, transaction, asOf))
+		? transaction.amount
+		: 0;
 };
 
-export const sumTransactions = (transactions: Transaction[], budgetId?: number): number =>
+export const sumTransactions = (
+	transactions: Transaction[],
+	budgetId?: number,
+	asOf?: string,
+): number =>
 	transactions
 		.filter((t) => t.isPaid)
 		.reduce(
 			(sum, t) =>
-				sum + (budgetId === undefined ? getAmount(t, t.account.id) : getBudgetAmount(t, budgetId)),
+				sum +
+				(budgetId === undefined ? getAmount(t, t.account.id) : getBudgetAmount(t, budgetId, asOf)),
 			0,
 		);
 

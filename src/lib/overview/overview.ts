@@ -8,7 +8,11 @@ export type OverviewTransaction = {
 	account: { id: number };
 	destination: { id: number } | null;
 	budget: { id: number; name: string } | null;
-	allocations?: { budget: { id: number; name: string }; amount: number }[];
+	allocations?: {
+		budget: { id: number; name: string } | null;
+		amount: number;
+		referenceDate?: string | null;
+	}[];
 };
 
 export type OverviewMonth = {
@@ -72,20 +76,25 @@ export function summarizeMonths(
 			// Incoming transfers are income for this account, not refunds to the sender's budgets.
 			if (transaction.destination && amount >= 0) continue;
 			const hasAllocations = (transaction.allocations?.length ?? 0) > 1;
-			// A positive unbudgeted transaction is income, not a refund against unbudgeted spending.
-			if (!hasAllocations && !transaction.budget && amount >= 0) continue;
-			const inMonth =
-				(hasAllocations || transaction.budget) && transaction.referenceDate
-					? transaction.referenceDate.slice(0, 7) === month
-					: occursInPeriod(transaction, month, end, dates.get(transaction)!);
-			if (!inMonth) continue;
 			if (hasAllocations) {
 				for (const allocation of transaction.allocations!) {
-					const key = String(allocation.budget.id);
-					names.set(key, allocation.budget.name);
+					// Older split responses inherited the parent reference date.
+					const reference = allocation.referenceDate ?? transaction.referenceDate;
+					const inMonth = reference
+						? reference.slice(0, 7) === month
+						: occursInPeriod(transaction, month, end, dates.get(transaction)!);
+					if (!inMonth || (!allocation.budget && amount >= 0)) continue;
+					const key = allocation.budget ? String(allocation.budget.id) : 'unbudgeted';
+					names.set(key, allocation.budget?.name || 'No budget');
 					netByBudget[key] = (netByBudget[key] || 0) + Math.sign(amount) * allocation.amount;
 				}
 			} else {
+				if (!transaction.budget && amount >= 0) continue;
+				const inMonth =
+					transaction.budget && transaction.referenceDate
+						? transaction.referenceDate.slice(0, 7) === month
+						: occursInPeriod(transaction, month, end, dates.get(transaction)!);
+				if (!inMonth) continue;
 				const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
 				names.set(key, transaction.budget?.name || 'No budget');
 				netByBudget[key] = (netByBudget[key] || 0) + amount;

@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { sumTransactions } from '@/lib/transaction/transaction.utils';
 import Tooltip from '@/components/Tooltip';
 import { formatMoney } from '@/lib/shared/utils';
+import { useAsOf } from '@/lib/shared/date.utils.client';
 
 // Define props interface
 interface ProgressBarProps {
@@ -24,7 +25,7 @@ export default function ProgressBar({ budget, transactions }: ProgressBarProps) 
 	const dayOfMonthPercentage = Math.round((currentDay / daysInMonth) * 100);
 
 	// Calculate total spent from transactions
-	const totalSpent = sumTransactions(transactions, budget.id);
+	const totalSpent = sumTransactions(transactions, budget.id, useAsOf());
 
 	const amount = budget.amount + (budget.accumulativeAmount || 0);
 

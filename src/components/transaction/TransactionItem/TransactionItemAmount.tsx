@@ -11,17 +11,20 @@ type MoneyTextProps = PropsWithChildren<{
 	transaction: Transaction;
 	accountId: number;
 	budgetId?: number;
+	amountOverride?: number;
 }>;
 
 export default function TransactionItemAmount({
 	transaction,
 	accountId,
 	budgetId,
+	amountOverride,
 }: MoneyTextProps) {
 	const amount =
-		budgetId !== undefined
+		amountOverride ??
+		(budgetId !== undefined
 			? getBudgetAmount(transaction, budgetId)
-			: getAmount(transaction, accountId);
+			: getAmount(transaction, accountId));
 	const isNegative = amount < 0;
 	const sign = isNegative ? '-' : '+';
 	const asOf = useAsOf();

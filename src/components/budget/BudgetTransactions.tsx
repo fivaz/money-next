@@ -1,15 +1,35 @@
 'use client';
 import TransactionItem from '@/components/transaction/TransactionItem/TransactionItem';
 import { useTransactionList } from '@/lib/transaction/useTransactionList';
+import { useAsOf } from '@/lib/shared/date.utils.client';
+import { partInMonth } from '@/lib/transaction/split.utils';
 
 export default function BudgetTransactions({ budgetId }: { budgetId: number }) {
 	const { transactions } = useTransactionList();
-
+	const asOf = useAsOf();
 	return (
 		<ul role="list" className="divide-y divide-gray-300 dark:divide-gray-600">
-			{transactions.map((transaction) => (
-				<TransactionItem key={transaction.id} transaction={transaction} budgetId={budgetId} />
-			))}
+			{transactions.flatMap((transaction) => {
+				if ((transaction.allocations?.length ?? 0) < 2) {
+					if (transaction.budget?.id !== budgetId || !partInMonth({}, transaction, asOf)) return [];
+					return [
+						<TransactionItem key={transaction.id} transaction={transaction} budgetId={budgetId} />,
+					];
+				}
+				return transaction
+					.allocations!.map((part, index) => ({ part, index }))
+					.filter(
+						({ part }) => part.budget?.id === budgetId && partInMonth(part, transaction, asOf),
+					)
+					.map(({ part, index }) => (
+						<TransactionItem
+							key={`${transaction.id}-${part.id ?? index}`}
+							transaction={transaction}
+							budgetId={budgetId}
+							part={part}
+						/>
+					));
+			})}
 		</ul>
 	);
 }

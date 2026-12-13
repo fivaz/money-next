@@ -58,7 +58,8 @@ export default async function OverviewPage({ searchParams }: Props) {
 			budget: budget ? { id: budget.id, name: budget.name } : null,
 			allocations: allocations?.map((part) => ({
 				amount: part.amount,
-				budget: { id: part.budget.id, name: part.budget.name },
+				budget: part.budget ? { id: part.budget.id, name: part.budget.name } : null,
+				referenceDate: part.referenceDate,
 			})),
 		}),
 	);

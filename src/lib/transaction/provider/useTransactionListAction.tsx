@@ -28,7 +28,7 @@ export function useTransactionListActions(
 			return (
 				transaction.budget?.id === source.id ||
 				((transaction.allocations?.length ?? 0) > 1 &&
-					!!transaction.allocations?.some((part) => part.budget.id === source.id))
+					!!transaction.allocations?.some((part) => part.budget?.id === source.id))
 			);
 		return false;
 	};
