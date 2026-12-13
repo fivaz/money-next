@@ -80,11 +80,13 @@ export default function OverviewCharts({
 	const totalBalance = useActualBalance(asOf);
 	const [range, setRange] = useState<(typeof ranges)[number]>(6);
 	const [trendAccount, setTrendAccount] = useState<number | null>(accounts[0]?.id ?? null);
+	const [balanceAccount, setBalanceAccount] = useState<number | null>(accounts[0]?.id ?? null);
 	const [budgetAccount, setBudgetAccount] = useState<number | null>(accounts[0]?.id ?? null);
 	const [pieAccount, setPieAccount] = useState<number | null>(accounts[0]?.id ?? null);
 	const resolveAccount = (selected: number | null) =>
 		accounts.some((account) => account.id === selected) ? selected : (accounts[0]?.id ?? null);
 	const selectedTrend = resolveAccount(trendAccount);
+	const selectedBalance = resolveAccount(balanceAccount);
 	const selectedBudget = resolveAccount(budgetAccount);
 	const selectedPie = resolveAccount(pieAccount);
 	const trend = useMemo(
@@ -125,10 +127,10 @@ export default function OverviewCharts({
 		isLoading: balanceLoading,
 		mutate: retryBalances,
 	} = useSWR(
-		selectedTrend === null
+		selectedBalance === null
 			? null
 			: accountBalanceHistoryKey(
-					selectedTrend,
+					selectedBalance,
 					visiblePeriods.map((period) => period.cutoff),
 				),
 		([, accountId, dates]) => fetchAccountBalanceHistory(accountId, dates),
@@ -162,11 +164,6 @@ export default function OverviewCharts({
 			y: {
 				ticks: { callback: (value) => currency(Number(value)) },
 				grid: { color: 'rgba(148,163,184,0.14)' },
-			},
-			balance: {
-				position: 'right',
-				ticks: { callback: (value) => currency(Number(value)) },
-				grid: { drawOnChartArea: false },
 			},
 		},
 	};
@@ -217,13 +214,17 @@ export default function OverviewCharts({
 				tension: 0.25,
 				pointRadius: 4,
 			},
+		],
+	};
+	const balanceData = {
+		labels,
+		datasets: [
 			{
 				label: 'Account balance',
 				data: balances ?? visible.map(() => null),
 				borderColor: '#6366f1',
 				backgroundColor: '#6366f1',
-				yAxisID: 'balance',
-				tension: 0.25,
+				tension: 0,
 				pointRadius: 4,
 			},
 		],
@@ -301,7 +302,7 @@ export default function OverviewCharts({
 				<div>
 					<p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Time range</p>
 					<p className="text-xs text-gray-500 dark:text-gray-400">
-						Cash flow and spending by budget, ending on the selected date
+						Cash flow, account balance and spending by budget, ending on the selected date
 					</p>
 				</div>
 				<div
@@ -362,7 +363,7 @@ export default function OverviewCharts({
 				aria-labelledby="overview-trend-title"
 			>
 				<AccountSelector
-					label="Account for income, expenses, delta and balance"
+					label="Account for income, expenses and delta"
 					accounts={accounts}
 					value={selectedTrend}
 					onChange={setTrendAccount}
@@ -371,17 +372,17 @@ export default function OverviewCharts({
 					id="overview-trend-title"
 					className="text-lg font-semibold text-gray-900 dark:text-white"
 				>
-					Income, expenses, delta and balance
+					Income, expenses and delta
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Delta is income minus expenses. Balance is the paid balance at each month’s cutoff.
+					Delta is income minus expenses.
 				</p>
 				{selectedTrend !== null ? (
 					<div className="mt-4 h-72 sm:h-80">
 						<Line
 							data={trendData}
 							options={commonOptions}
-							aria-label="Income, expenses, delta and account balance by month"
+							aria-label="Income, expenses and delta by month"
 							role="img"
 						/>
 					</div>
@@ -390,6 +391,41 @@ export default function OverviewCharts({
 						Add an account to view the chart.
 					</p>
 				)}
+			</section>
+			<section
+				className={clsx(card, 'order-3 lg:col-span-5')}
+				aria-labelledby="overview-balance-title"
+			>
+				<AccountSelector
+					label="Account for balance history"
+					accounts={accounts}
+					value={selectedBalance}
+					onChange={setBalanceAccount}
+				/>
+				<h2
+					id="overview-balance-title"
+					className="text-lg font-semibold text-gray-900 dark:text-white"
+				>
+					Account balance over time
+				</h2>
+				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+					Paid balance at the end of each month, and on the selected date for the latest month.
+				</p>
+				{selectedBalance !== null ? (
+					<div className="mt-4 h-72 sm:h-80">
+						<Line
+							data={balanceData}
+							options={commonOptions}
+							aria-label="Account balance by month"
+							role="img"
+						/>
+					</div>
+				) : (
+					<p className="py-16 text-center text-sm text-gray-500">
+						Add an account to view the chart.
+					</p>
+				)}
+
 				{balanceLoading && (
 					<p className="mt-2 text-xs text-gray-500" role="status">
 						Loading account balance history…
@@ -407,9 +443,34 @@ export default function OverviewCharts({
 						</button>
 					</p>
 				)}
+				{balances && (
+					<details className="mt-4">
+						<summary className="cursor-pointer text-sm font-semibold">Balance figures</summary>
+						<table className="mt-2 w-full text-left text-sm">
+							<caption className="sr-only">Account balance by month</caption>
+							<thead>
+								<tr>
+									<th className="py-2">Month</th>
+									<th className="py-2">Balance</th>
+								</tr>
+							</thead>
+							<tbody>
+								{visible.map((month, index) => (
+									<tr key={month.month} className="border-t border-gray-100 dark:border-gray-700">
+										<th scope="row" className="py-2 font-medium">
+											{monthLabel(month.month)}
+										</th>
+										<td className="py-2">{currency(balances[index])}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</details>
+				)}
 			</section>
+
 			<section
-				className={clsx(card, 'order-3 lg:col-span-5')}
+				className={clsx(card, 'order-4 lg:col-span-5')}
 				aria-labelledby="overview-budget-title"
 			>
 				<AccountSelector
@@ -505,41 +566,37 @@ export default function OverviewCharts({
 				</ul>
 			</section>
 
-			<details className={clsx(card, 'order-4 lg:col-span-5')}>
+			<details className={clsx(card, 'order-5 lg:col-span-5')}>
 				<summary className="cursor-pointer font-semibold text-gray-900 dark:text-white">
 					Monthly figures
 				</summary>
 				<div className="mt-4 overflow-x-auto">
 					<table className="w-full text-left text-sm">
-						<caption className="sr-only">
-							Income, expenses, delta and account balance per month
-						</caption>
+						<caption className="sr-only">Income, expenses and delta per month</caption>
 						<thead className="text-gray-500">
 							<tr>
 								<th className="py-2 pr-4">Month</th>
 								<th className="py-2 pr-4">Income</th>
 								<th className="py-2 pr-4">Expenses</th>
-								<th className="py-2 pr-4">Delta</th>
-								<th className="py-2">Balance</th>
+								<th className="py-2">Delta</th>
 							</tr>
 						</thead>
 						<tbody>
-							{visible.map((month, index) => (
+							{visible.map((month) => (
 								<tr key={month.month} className="border-t border-gray-100 dark:border-gray-700">
 									<th scope="row" className="py-2 pr-4 font-medium">
 										{monthLabel(month.month)}
 									</th>
 									<td className="py-2 pr-4">{currency(month.income)}</td>
 									<td className="py-2 pr-4">{currency(month.expense)}</td>
-									<td className="py-2 pr-4">{currency(month.delta)}</td>
-									<td className="py-2">{balances ? currency(balances[index]) : '—'}</td>
+									<td className="py-2">{currency(month.delta)}</td>
 								</tr>
 							))}
 						</tbody>
 					</table>
 				</div>
 			</details>
-			<p className="order-5 text-xs leading-relaxed text-gray-500 lg:col-span-5 dark:text-gray-400">
+			<p className="order-6 text-xs leading-relaxed text-gray-500 lg:col-span-5 dark:text-gray-400">
 				The cash-flow chart includes paid and unpaid transactions through the selected date. Account
 				balances use paid transactions through each date. Budget charts use paid transactions and
 				cover complete months, as on the Budgets page. Transfers count as income or expenses for the
