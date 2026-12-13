@@ -9,15 +9,28 @@ import {
 	useImperativeHandle,
 } from 'react';
 import { Input } from '@/components/base/input';
+import clsx from 'clsx';
 
 type MoneyInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
 	value?: string;
 	defaultValue?: string;
+	showCurrency?: boolean;
 	onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
 };
 
 const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(
-	({ value: controlledValue, defaultValue, onChange, name, ...props }, ref) => {
+	(
+		{
+			value: controlledValue,
+			defaultValue,
+			onChange,
+			name,
+			showCurrency = false,
+			className,
+			...props
+		},
+		ref,
+	) => {
 		const isControlled = controlledValue !== undefined;
 		const [internalValue, setInternalValue] = useState(defaultValue ?? '');
 		const inputRef = useRef<HTMLInputElement>(null);
@@ -52,10 +65,24 @@ const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(
 		};
 
 		return (
-			<>
-				<Input ref={inputRef} value={displayValue} onChange={handleChange} {...props} />
+			<span data-slot="control" className="relative block w-full">
+				<Input
+					ref={inputRef}
+					value={displayValue}
+					onChange={handleChange}
+					className={clsx(className, showCurrency && '[&_input]:pl-12')}
+					{...props}
+				/>
+				{showCurrency && (
+					<span
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center text-xs font-bold text-[#94a1ad]"
+					>
+						CHF
+					</span>
+				)}
 				<input type="hidden" name={name} value={rawValue} />
-			</>
+			</span>
 		);
 	},
 );

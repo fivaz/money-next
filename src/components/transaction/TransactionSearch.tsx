@@ -10,7 +10,7 @@ export default function TransactionSearch({}: TransactionProps) {
 
 	return (
 		<div className="flex flex-col rounded-lg border border-gray-300 bg-gray-100 dark:border-gray-600 dark:bg-gray-800">
-			<ul role="list" className="divide-y divide-gray-300 dark:divide-gray-600">
+			<ul role="list" className="divide-y divide-slate-100 px-4 sm:px-5 dark:divide-slate-700">
 				{transactions.map((transaction) => (
 					<TransactionItem
 						accountId={transaction.account.id}

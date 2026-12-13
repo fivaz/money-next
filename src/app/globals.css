@@ -33,3 +33,23 @@
 	width: max-content;
 	max-width: calc(100vw - 10px);
 }
+
+/* Match the typography and field rhythm of the transaction prototype. */
+.transaction-form [data-slot='label'] {
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.4;
+}
+.transaction-form [data-slot='label'] + [data-slot='control'] {
+	margin-top: 6px;
+}
+.transaction-form input,
+.transaction-form textarea {
+	font-size: 14px;
+	line-height: 1.4;
+}
+.transaction-form input,
+.transaction-form textarea,
+.transaction-form button {
+	font-family: inherit;
+}

@@ -22,19 +22,19 @@ const operations: {
 		value: 'expense',
 		label: 'Expense',
 		Icon: <TrendingDownIcon className="size-5" />,
-		activeClass: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white',
+		activeClass: 'bg-[#ee5260] text-white',
 	},
 	{
 		value: 'transfer',
 		label: 'Transfer',
 		Icon: <ArrowRightLeft className="size-5" />,
-		activeClass: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white',
+		activeClass: 'bg-[#dba328] text-white',
 	},
 	{
 		value: 'income',
 		label: 'Income',
 		Icon: <TrendingUpIcon className="size-5" />,
-		activeClass: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white',
+		activeClass: 'bg-[#2aab80] text-white',
 	},
 ];
 

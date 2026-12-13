@@ -142,6 +142,7 @@ export default function BudgetAndPaidSection({ transactionIn, setTransactionIn }
 								<Field>
 									<Label>Amount</Label>
 									<MoneyInput
+										showCurrency
 										aria-label={`Amount for transaction ${index + 1}`}
 										value={String(part.amount || '')}
 										onChange={(event) => update(index, { amount: Number(event.target.value) })}

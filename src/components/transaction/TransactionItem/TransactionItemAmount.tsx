@@ -1,57 +1,46 @@
-import { PropsWithChildren } from 'react';
 import clsx from 'clsx';
-import { formatMoney } from '@/lib/shared/utils';
 import { getAmount, getBudgetAmount } from '@/lib/transaction/transaction.utils';
 import { Transaction } from '@/lib/transaction/transaction.model';
 import { parseISODate } from '@/lib/shared/date.utils';
 import { startOfDay } from 'date-fns';
 import { useAsOf } from '@/lib/shared/date.utils.client';
 
-type MoneyTextProps = PropsWithChildren<{
+type Props = {
 	transaction: Transaction;
 	accountId: number;
 	budgetId?: number;
 	amountOverride?: number;
-}>;
+};
 
 export default function TransactionItemAmount({
 	transaction,
 	accountId,
 	budgetId,
 	amountOverride,
-}: MoneyTextProps) {
+}: Props) {
 	const amount =
 		amountOverride ??
 		(budgetId !== undefined
 			? getBudgetAmount(transaction, budgetId)
 			: getAmount(transaction, accountId));
-	const isNegative = amount < 0;
-	const sign = isNegative ? '-' : '+';
 	const asOf = useAsOf();
-
-	// Compare the transaction date to the 'asOf' date string (yyyy-MM-dd)
 	const isFuture = startOfDay(new Date(transaction.date)) > parseISODate(asOf);
-
-	// Color Logic
-	let colorClass = '';
-
-	// 1. If unpaid, no color class is applied (inherits default text color)
-	if (transaction.isPaid) {
-		if (isNegative) {
-			// 2. If in the future (relative to asOf), use lighter red (300), else normal red (500)
-			colorClass = isFuture ? 'text-red-300' : 'text-red-500';
-		} else {
-			// 3. If in the future (relative to asOf), use lighter green (300), else normal green (500)
-			colorClass = isFuture ? 'text-green-300' : 'text-green-500';
-		}
-	}
-
+	const formatted = new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(
+		Math.abs(amount) / 100,
+	);
 	return (
-		<span className={clsx({ [colorClass]: amount !== 0 })}>
-			<>
-				CHF {amount !== 0 && ` ${sign}`}
-				{formatMoney(amount)}
-			</>
+		<span
+			className={clsx(
+				'whitespace-nowrap',
+				transaction.isPaid && amount > 0
+					? isFuture
+						? 'text-emerald-400'
+						: 'text-[#158560] dark:text-[#66c9a3]'
+					: 'text-[#202c3a] dark:text-[#eef2f7]',
+			)}
+		>
+			{amount < 0 ? '− ' : amount > 0 ? '+ ' : ''}
+			{formatted}
 		</span>
 	);
 }

@@ -97,7 +97,7 @@ export default function TransactionForm({
 				Keep the details of this transaction together in one place.
 			</p>
 
-			<form ref={formRef} className="mt-6 space-y-5" onSubmit={handleSubmit}>
+			<form ref={formRef} className="transaction-form mt-6 space-y-4" onSubmit={handleSubmit}>
 				<OperationSelector setTransaction={setTransactionIn} transaction={transactionIn} />
 
 				<Field>
@@ -125,6 +125,7 @@ export default function TransactionForm({
 					<Field>
 						<Label>Amount</Label>
 						<MoneyInput
+							showCurrency
 							required
 							name="amount"
 							value={transactionIn.amount ? transactionIn.amount.toString() : ''}
