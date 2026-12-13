@@ -4,7 +4,6 @@ import BudgetFormButton from '@/components/budget/budget-form/BudgetFormButton';
 import { DragDropProvider } from '@dnd-kit/react';
 import { move } from '@dnd-kit/helpers';
 import { reorderBudgets } from '@/lib/budget/budget.actions';
-import DateSwitcher from '@/components/date-switcher/DateSwitcher';
 import { useBudgetList } from '@/lib/budget/BudgetListProvider';
 import { useAsOf } from '@/lib/shared/date.utils.client';
 import TotalIcon from '@/components/icons/TotalIcon';
@@ -69,7 +68,6 @@ export default function BudgetList() {
 					<MoneyText>{difference}</MoneyText>
 				</div>
 
-				<DateSwitcher />
 				<BudgetFormButton />
 			</div>
 
