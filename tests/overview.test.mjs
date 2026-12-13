@@ -47,20 +47,73 @@ assert.deepEqual(
 	result.months.map(({ income, expense, delta }) => ({ income, expense, delta })),
 	[
 		{ income: 0, expense: 1000, delta: -1000 },
-		{ income: 10000, expense: 1000, delta: 9000 },
+		{ income: 10000, expense: 9000, delta: 1000 },
 		{ income: 0, expense: 1499, delta: -1499 },
 	],
 );
 assert.deepEqual(
 	result.budgetMonths.map((month) => month.budgets),
-	[{}, { 12: 2000 }, { 12: 1000, unbudgeted: 499 }],
+	[{}, { 12: 2000, unbudgeted: 8000 }, { 12: 1000, unbudgeted: 499 }],
 );
 assert.deepEqual(result.categories, [
 	{ id: '12', name: 'Food' },
 	{ id: 'unbudgeted', name: 'No budget' },
 ]);
 console.log(
-	'PASS overview reference dates, recurrence, timezones, account filtering and transfer exclusion',
+	'PASS overview reference dates, recurrence, timezones, account filtering and transfers',
+);
+
+const recipient = summarizeMonths(input, periods, 'Europe/Zurich', 2);
+assert.deepEqual(recipient.months[1], {
+	month: '2024-02',
+	income: 8000,
+	expense: 700,
+	delta: 7300,
+	budgets: {},
+});
+assert.equal(recipient.budgetMonths[1].income, 8000);
+assert.deepEqual(recipient.budgetMonths[1].budgets, { 12: 700 });
+const budgetedTransfer = transaction({
+	amount: -5000,
+	date: '2024-02-10T12:00:00Z',
+	destination: { id: 2 },
+	budget,
+	referenceDate: '2024-03-01',
+});
+assert.deepEqual(
+	summarizeMonths([budgetedTransfer], periods, 'Europe/Zurich', 1).budgetMonths[2].budgets,
+	{ 12: 5000 },
+);
+assert.deepEqual(
+	summarizeMonths([budgetedTransfer], periods, 'Europe/Zurich', 2).budgetMonths[2].budgets,
+	{},
+);
+assert.equal(
+	summarizeMonths([budgetedTransfer], periods, 'Europe/Zurich', 2).months[1].income,
+	5000,
+);
+
+const splitTransfer = transaction({
+	amount: -10000,
+	date: '2024-02-10T12:00:00Z',
+	destination: { id: 2 },
+	allocations: [
+		{ budget: { id: 12, name: 'Food' }, amount: 7000 },
+		{ budget: { id: 13, name: 'Home' }, amount: 3000 },
+	],
+});
+const sender = summarizeMonths([splitTransfer], periods, 'Europe/Zurich', 1);
+assert.equal(sender.months[1].expense, 10000);
+assert.deepEqual(sender.budgetMonths[1].budgets, { 12: 7000, 13: 3000 });
+const receiver = summarizeMonths([splitTransfer], periods, 'Europe/Zurich', 2);
+assert.equal(receiver.months[1].income, 10000);
+assert.equal(receiver.budgetMonths[1].income, 10000);
+assert.deepEqual(receiver.budgetMonths[1].budgets, {});
+const selfTransfer = { ...splitTransfer, destination: { id: 1 } };
+assert.equal(summarizeMonths([selfTransfer], periods, 'Europe/Zurich', 1).months[1].delta, 0);
+assert.deepEqual(
+	summarizeMonths([selfTransfer], periods, 'Europe/Zurich', 1).budgetMonths[1].budgets,
+	{},
 );
 
 const normal = incomeBreakdown(10000, [{ id: '12', name: 'Food', amount: 2500 }]);

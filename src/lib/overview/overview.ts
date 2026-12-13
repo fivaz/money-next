@@ -38,17 +38,25 @@ export function summarizeMonths(
 	const dates = new Map(
 		transactions.map((transaction) => [transaction, formatter.format(new Date(transaction.date))]),
 	);
-	const eligible = transactions.filter(
-		(transaction) =>
-			!transaction.destination && (accountId === undefined || transaction.account.id === accountId),
-	);
+	const eligible = transactions.filter((transaction) => {
+		if (accountId === undefined) return !transaction.destination;
+		return transaction.account.id === accountId || transaction.destination?.id === accountId;
+	});
+	const amountForAccount = (transaction: OverviewTransaction) => {
+		if (!transaction.destination || accountId === undefined) return transaction.amount;
+		if (transaction.account.id === accountId && transaction.destination.id === accountId) return 0;
+		return transaction.destination.id === accountId
+			? Math.abs(transaction.amount)
+			: -Math.abs(transaction.amount);
+	};
 	const months = periods.map(({ month, cutoff }) => {
 		let income = 0,
 			expense = 0;
 		for (const transaction of eligible) {
 			if (!occursInPeriod(transaction, month, cutoff, dates.get(transaction)!)) continue;
-			if (transaction.amount > 0) income += transaction.amount;
-			if (transaction.amount < 0) expense -= transaction.amount;
+			const amount = amountForAccount(transaction);
+			if (amount > 0) income += amount;
+			if (amount < 0) expense -= amount;
 		}
 		return { month, income, expense, delta: income - expense, budgets: {} };
 	});
@@ -58,14 +66,14 @@ export function summarizeMonths(
 		let income = 0;
 		for (const transaction of eligible) {
 			if (!transaction.isPaid) continue;
-			if (
-				transaction.amount > 0 &&
-				occursInPeriod(transaction, month, end, dates.get(transaction)!)
-			)
-				income += transaction.amount;
+			const amount = amountForAccount(transaction);
+			if (amount > 0 && occursInPeriod(transaction, month, end, dates.get(transaction)!))
+				income += amount;
+			// Incoming transfers are income for this account, not refunds to the sender's budgets.
+			if (transaction.destination && amount >= 0) continue;
 			const hasAllocations = (transaction.allocations?.length ?? 0) > 1;
 			// A positive unbudgeted transaction is income, not a refund against unbudgeted spending.
-			if (!hasAllocations && !transaction.budget && transaction.amount >= 0) continue;
+			if (!hasAllocations && !transaction.budget && amount >= 0) continue;
 			const inMonth =
 				(hasAllocations || transaction.budget) && transaction.referenceDate
 					? transaction.referenceDate.slice(0, 7) === month
@@ -75,13 +83,12 @@ export function summarizeMonths(
 				for (const allocation of transaction.allocations!) {
 					const key = String(allocation.budget.id);
 					names.set(key, allocation.budget.name);
-					netByBudget[key] =
-						(netByBudget[key] || 0) + Math.sign(transaction.amount) * allocation.amount;
+					netByBudget[key] = (netByBudget[key] || 0) + Math.sign(amount) * allocation.amount;
 				}
 			} else {
 				const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
 				names.set(key, transaction.budget?.name || 'No budget');
-				netByBudget[key] = (netByBudget[key] || 0) + transaction.amount;
+				netByBudget[key] = (netByBudget[key] || 0) + amount;
 			}
 		}
 		const budgets: Record<string, number> = {};
