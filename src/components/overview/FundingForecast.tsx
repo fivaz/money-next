@@ -1,0 +1,336 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import useSWR from 'swr';
+import { Line } from 'react-chartjs-2';
+import {
+	Chart as ChartJS,
+	LinearScale,
+	LineElement,
+	PointElement,
+	Tooltip,
+	Legend,
+	type ChartData,
+	type ChartOptions,
+} from 'chart.js';
+import clsx from 'clsx';
+import type { Account } from '@/lib/account/account.model';
+import {
+	accountBalanceHistoryKey,
+	fetchAccountBalanceHistory,
+} from '@/lib/overview/balance-history';
+import {
+	forecastHistoryStart,
+	fundingForecast,
+	previousDate,
+	shiftMonths,
+	type ForecastTransaction,
+} from '@/lib/overview/funding-forecast';
+import { Listbox, ListboxOption } from '@/components/base/listbox';
+import IconView from '@/components/icon-picker/IconView';
+
+ChartJS.register(LinearScale, LineElement, PointElement, Tooltip, Legend);
+const money = (n: number) =>
+	`${n < 0 ? '− ' : ''}${new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(Math.abs(n) / 100)}`;
+const dateLabel = (s: string) =>
+	new Intl.DateTimeFormat('en', {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		timeZone: 'UTC',
+	}).format(new Date(`${s}T00:00:00Z`));
+const timestamp = (s: string) => Date.parse(`${s}T00:00:00Z`);
+const hint = 'text-sm text-slate-500 dark:text-slate-400';
+
+async function fetchTransactions(url: string): Promise<ForecastTransaction[]> {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error('Could not load forecast transactions');
+	const data: unknown = await response.json();
+	if (!Array.isArray(data)) throw new Error('Invalid forecast transactions');
+	return data as ForecastTransaction[];
+}
+
+export default function FundingForecast({
+	accounts,
+	asOf,
+	timezone,
+}: {
+	accounts: Account[];
+	asOf: string;
+	timezone: string;
+}) {
+	const [accountId, setAccountId] = useState<number | null>(accounts[0]?.id ?? null);
+	const selected = accounts.find((account) => account.id === accountId) ?? accounts[0];
+	const [range, setRange] = useState(12);
+	const historyStart = forecastHistoryStart(asOf);
+	const end = shiftMonths(asOf, range);
+	const dates = useMemo(() => [previousDate(historyStart), asOf], [historyStart, asOf]);
+	const url = selected
+		? `/api/transactions/overview?from=${encodeURIComponent(historyStart)}&through=${encodeURIComponent(shiftMonths(asOf, 18))}`
+		: null;
+	const {
+		data: transactions,
+		error: transactionError,
+		mutate: retryTransactions,
+	} = useSWR(url, fetchTransactions);
+	const {
+		data: balances,
+		error: balanceError,
+		mutate: retryBalances,
+	} = useSWR(selected ? accountBalanceHistoryKey(selected.id, dates) : null, ([, id, values]) =>
+		fetchAccountBalanceHistory(id, values),
+	);
+	const model = useMemo(
+		() =>
+			selected && transactions && balances
+				? fundingForecast(
+						transactions,
+						selected.id,
+						historyStart,
+						asOf,
+						end,
+						balances[0],
+						balances[1],
+						timezone,
+					)
+				: null,
+		[selected, transactions, balances, historyStart, asOf, end, timezone],
+	);
+	const graph = useMemo((): ChartData<'line', { x: number; y: number }[]> | null => {
+		if (!model || !balances) return null;
+		const actual = [{ x: timestamp(dates[0]), y: balances[0] }];
+		if (model.historyMatches) {
+			for (const point of model.history.points)
+				actual.push(
+					{ x: timestamp(point.date), y: point.before },
+					{ x: timestamp(point.date), y: point.after },
+				);
+		}
+		actual.push({ x: timestamp(asOf), y: balances[1] });
+		const projected = [{ x: timestamp(asOf), y: balances[1] }];
+		for (const point of model.projected.points)
+			projected.push(
+				{ x: timestamp(point.date), y: point.before },
+				{ x: timestamp(point.date), y: point.after },
+			);
+		projected.push({ x: timestamp(end), y: model.projected.balance });
+		return {
+			datasets: [
+				{
+					label: 'Actual balance',
+					data: actual,
+					borderColor: '#2e987d',
+					backgroundColor: '#2e987d',
+					pointRadius: 0,
+					borderWidth: 2.5,
+					tension: 0,
+				},
+				{
+					label: 'Projected balance',
+					data: projected,
+					borderColor: '#2e987d',
+					backgroundColor: '#2e987d',
+					borderDash: [6, 4],
+					pointRadius: 0,
+					borderWidth: 2.5,
+					tension: 0,
+				},
+				{
+					label: 'Zero balance',
+					data: [
+						{ x: timestamp(dates[0]), y: 0 },
+						{ x: timestamp(end), y: 0 },
+					],
+					borderColor: '#d6a338',
+					backgroundColor: '#d6a338',
+					borderDash: [3, 4],
+					pointRadius: 0,
+					borderWidth: 1.5,
+				},
+			],
+		};
+	}, [model, balances, dates, asOf, end]);
+	const options: ChartOptions<'line'> = {
+		responsive: true,
+		maintainAspectRatio: false,
+		parsing: false,
+		plugins: {
+			legend: { position: 'bottom', labels: { boxWidth: 20, padding: 16 } },
+			tooltip: {
+				callbacks: {
+					title: (ctx) => dateLabel(new Date(ctx[0].parsed.x).toISOString().slice(0, 10)),
+					label: (ctx) => `${ctx.dataset.label}: ${money(ctx.parsed.y)}`,
+				},
+			},
+		},
+		scales: {
+			x: {
+				type: 'linear',
+				grid: { display: false },
+				ticks: {
+					maxTicksLimit: 6,
+					callback: (v) =>
+						new Intl.DateTimeFormat('en', {
+							month: 'short',
+							year: '2-digit',
+							timeZone: 'UTC',
+						}).format(new Date(Number(v))),
+				},
+			},
+			y: { ticks: { callback: (v) => money(Number(v)) }, grid: { color: 'rgba(148,163,184,.14)' } },
+		},
+	};
+	return (
+		<section
+			className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]"
+			aria-labelledby="funding-title"
+		>
+			<div className="flex flex-wrap items-start justify-between gap-4">
+				<div>
+					<p className="text-xs font-bold tracking-widest text-amber-600 uppercase">Plan ahead</p>
+					<h2
+						id="funding-title"
+						className="mt-1 text-lg font-semibold text-slate-900 dark:text-white"
+					>
+						Funding forecast
+					</h2>
+					<p className={`mt-1 ${hint}`}>
+						See how existing transactions affect an account over time.
+					</p>
+				</div>
+			</div>
+			{!selected ? (
+				<p className="py-10 text-center text-sm text-slate-500">
+					Add an account to view a forecast.
+				</p>
+			) : (
+				<>
+					<div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+						<div className="w-full sm:w-64">
+							<span className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+								Account
+							</span>
+							<Listbox
+								aria-label="Account for funding forecast"
+								value={selected.id}
+								onChange={setAccountId}
+							>
+								{accounts.map((account) => (
+									<ListboxOption key={account.id} value={account.id}>
+										<span className="flex items-center gap-2">
+											<IconView name={account.icon} className="size-4 text-amber-600" />
+											{account.name}
+										</span>
+									</ListboxOption>
+								))}
+							</Listbox>
+						</div>
+						<div
+							className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+							role="group"
+							aria-label="Funding forecast time range"
+						>
+							{[6, 12, 18].map((n) => (
+								<button
+									key={n}
+									type="button"
+									aria-pressed={range === n}
+									onClick={() => setRange(n)}
+									className={clsx(
+										'rounded-lg px-3 py-1.5 text-sm font-semibold',
+										range === n
+											? 'bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white'
+											: 'text-slate-500 dark:text-slate-400',
+									)}
+								>
+									{n}M
+								</button>
+							))}
+						</div>
+					</div>
+					{transactionError || balanceError ? (
+						<p role="alert" className="mt-5 text-sm text-red-600">
+							Could not load forecast.{' '}
+							<button
+								className="font-semibold underline"
+								onClick={() => {
+									void retryTransactions();
+									void retryBalances();
+								}}
+							>
+								Retry
+							</button>
+						</p>
+					) : !model || !graph || !balances ? (
+						<p className="py-12 text-center text-sm text-slate-500" role="status">
+							Loading funding forecast…
+						</p>
+					) : (
+						<>
+							<div className="mt-5 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 xl:grid-cols-4 dark:border-slate-700 dark:bg-slate-800/40">
+								{[
+									['Balance on selected date', money(balances[1])],
+									['Incoming', money(model.incoming)],
+									['Outgoing', money(model.outgoing)],
+									['Projected balance', money(model.projected.balance)],
+								].map(([name, value]) => (
+									<div
+										key={name}
+										className="border-slate-200 p-3 not-last:border-r dark:border-slate-700"
+									>
+										<p className="text-xs font-medium text-slate-500">{name}</p>
+										<p className="mt-1 font-semibold text-slate-900 tabular-nums dark:text-white">
+											{value}
+										</p>
+									</div>
+								))}
+							</div>
+							<div className="mt-5 h-64 sm:h-80">
+								<Line
+									data={graph}
+									options={options}
+									aria-label="Actual and projected account balance from transactions"
+									role="img"
+								/>
+							</div>
+							<div
+								className={clsx(
+									'mt-4 rounded-xl p-3 text-sm',
+									model.lowest < 0
+										? 'bg-rose-50 text-rose-800 dark:bg-rose-950/30 dark:text-rose-200'
+										: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200',
+								)}
+							>
+								{!model.future.length ? (
+									'No future transactions are recorded for this account in the selected range.'
+								) : model.lowest < 0 ? (
+									<>
+										<strong>Balance falls below zero.</strong> The lowest projected balance is{' '}
+										{money(model.lowest)}.
+									</>
+								) : (
+									<>
+										<strong>Balance stays above zero</strong> for the recorded transactions in this
+										range. Lowest projected balance: {money(model.lowest)}.
+									</>
+								)}
+							</div>
+							<p className="mt-4 text-xs text-slate-500">
+								Based on transactions already in Money through {dateLabel(end)}. The past includes
+								paid transactions; the projection includes future-dated transactions, paid or
+								unpaid. Recurring transactions are counted monthly. Past unpaid transactions are not
+								included.
+							</p>
+							{!model.historyMatches && (
+								<p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+									Daily history could not be reconciled with the account balance, so only the
+									opening and selected-date balances are shown.
+								</p>
+							)}
+						</>
+					)}
+				</>
+			)}
+		</section>
+	);
+}

@@ -1,0 +1,73 @@
+import { strict as assert } from 'node:assert';
+import {
+	forecastMovements,
+	fundingForecast,
+	shiftMonths,
+} from '../src/lib/overview/funding-forecast.ts';
+const tx = (id, amount, date, account, destination, isPaid = true, extra = {}) => ({
+	id,
+	description: `Transaction ${id}`,
+	amount,
+	date: `${date}T12:00:00Z`,
+	account: { id: account },
+	destination: destination ? { id: destination } : null,
+	isPaid,
+	spreadStart: null,
+	spreadEnd: null,
+	...extra,
+});
+const items = [
+	tx(1, -12000, '2026-12-10', 1, 4), // received by account 4
+	tx(2, -5000, '2026-12-12', 4, null), // paid expense
+	tx(3, -20000, '2027-01-15', 1, 4, false), // incoming future transfer
+	tx(4, -30000, '2027-02-01', 4, null, false), // future expense
+	tx(5, -7000, '2027-03-01', 4, 2, false), // outgoing transfer
+	tx(6, 9000, '2027-04-01', 4, null, false), // future income
+	tx(7, -10000, '2026-12-03', 4, null, false), // past unpaid, not in paid balance or forecast
+	tx(8, -10000, '2027-01-01', 8, null), // another account
+];
+const model = fundingForecast(
+	items,
+	4,
+	'2026-10-01',
+	'2026-12-13',
+	'2027-06-13',
+	100000,
+	107000,
+	'Europe/Zurich',
+);
+assert.equal(model.history.balance, 107000);
+assert.equal(model.historyMatches, true);
+assert.equal(model.incoming, 29000);
+assert.equal(model.outgoing, 37000);
+assert.equal(model.projected.balance, 99000);
+assert.equal(model.lowest, 90000);
+assert.deepEqual(
+	model.future.map((e) => e.transaction.id),
+	[3, 4, 5, 6],
+);
+const sameAccount = tx(9, -1000, '2027-01-01', 4, 4, false);
+assert.equal(forecastMovements([sameAccount], 4, '2027-01-01', '2027-02-01', 'UTC').length, 0);
+const recurring = tx(10, -5000, '2026-10-20', 4, null, true, {
+	spreadStart: '2026-10-15',
+	spreadEnd: '2027-02-18',
+});
+assert.deepEqual(
+	forecastMovements([recurring], 4, '2026-12-01', '2027-03-01', 'UTC').map((e) => e.date),
+	['2026-12-01', '2027-01-01', '2027-02-01'],
+);
+const startingSpread = tx(12, -5000, '2027-01-20', 4, null, true, {
+	spreadStart: '2027-01-20',
+	spreadEnd: '2027-02-18',
+});
+assert.deepEqual(
+	forecastMovements([startingSpread], 4, '2027-01-01', '2027-02-28', 'UTC').map((e) => e.date),
+	['2027-01-20', '2027-02-01'],
+);
+const timezoneTx = { ...tx(11, -1, '2027-01-01', 4, null), date: '2027-01-01T23:30:00Z' };
+assert.equal(
+	forecastMovements([timezoneTx], 4, '2027-01-01', '2027-01-03', 'Europe/Zurich')[0].date,
+	'2027-01-02',
+);
+assert.equal(shiftMonths('2028-01-31', 1), '2028-02-29');
+console.log('Funding forecast transaction calculations passed.');

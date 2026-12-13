@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import PageHeader from '@/components/PageHeader';
 import OverviewCharts from '@/components/overview/OverviewCharts';
+import FundingForecast from '@/components/overview/FundingForecast';
 import OverviewDetails from '@/components/overview/OverviewDetails';
 import { getCurrentMonthBudgetsWithDetails } from '@/lib/budget/budget.actions';
 import type { Transaction } from '@/lib/transaction/transaction.model';
@@ -81,6 +82,7 @@ export default async function OverviewPage({ searchParams }: Props) {
 				periods={periods}
 				timezone={timezone}
 			/>
+			<FundingForecast accounts={accounts} asOf={selectedDate} timezone={timezone} />
 			<OverviewDetails
 				transactions={rawTransactions}
 				budgets={budgets}
