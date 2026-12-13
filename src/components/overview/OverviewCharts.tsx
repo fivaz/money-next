@@ -1,6 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import useSWR from 'swr';
+import {
+	accountBalanceHistoryKey,
+	fetchAccountBalanceHistory,
+} from '@/lib/overview/balance-history';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import {
 	ArcElement,
@@ -16,7 +21,7 @@ import {
 } from 'chart.js';
 import clsx from 'clsx';
 import {
-	incomeBreakdown,
+	incomeBreakdownForMonth,
 	summarizeMonths,
 	type OverviewPeriod,
 	type OverviewTransaction,
@@ -113,8 +118,22 @@ export default function OverviewCharts({
 		[transactions, periods, timezone, selectedPie],
 	);
 	const visible = trend.months.slice(-range);
+	const visiblePeriods = periods.slice(-range);
+	const {
+		data: balances,
+		error: balanceError,
+		isLoading: balanceLoading,
+		mutate: retryBalances,
+	} = useSWR(
+		selectedTrend === null
+			? null
+			: accountBalanceHistoryKey(
+					selectedTrend,
+					visiblePeriods.map((period) => period.cutoff),
+				),
+		([, accountId, dates]) => fetchAccountBalanceHistory(accountId, dates),
+	);
 	const visibleBudgets = budget.budgetMonths.slice(-range);
-	const visiblePie = pie.budgetMonths.slice(-range);
 	const labels = visible.map((item) => monthLabel(item.month));
 	const totals = visible.reduce(
 		(acc, month) => ({
@@ -127,7 +146,7 @@ export default function OverviewCharts({
 	const usedCategories = budget.categories.filter((category) =>
 		visibleBudgets.some((month) => (month.budgets[category.id] || 0) > 0),
 	);
-	const hasData = visible.some((month) => month.income || month.expense);
+
 	const commonOptions: ChartOptions<'line'> = {
 		responsive: true,
 		maintainAspectRatio: false,
@@ -143,6 +162,11 @@ export default function OverviewCharts({
 			y: {
 				ticks: { callback: (value) => currency(Number(value)) },
 				grid: { color: 'rgba(148,163,184,0.14)' },
+			},
+			balance: {
+				position: 'right',
+				ticks: { callback: (value) => currency(Number(value)) },
+				grid: { drawOnChartArea: false },
 			},
 		},
 	};
@@ -193,6 +217,15 @@ export default function OverviewCharts({
 				tension: 0.25,
 				pointRadius: 4,
 			},
+			{
+				label: 'Account balance',
+				data: balances ?? visible.map(() => null),
+				borderColor: '#6366f1',
+				backgroundColor: '#6366f1',
+				yAxisID: 'balance',
+				tension: 0.25,
+				pointRadius: 4,
+			},
 		],
 	};
 	const budgetData = {
@@ -211,16 +244,8 @@ export default function OverviewCharts({
 			borderRadius: 3,
 		})),
 	};
-	const pieCategories = pie.categories.filter((category) =>
-		visiblePie.some((month) => (month.budgets[category.id] || 0) > 0),
-	);
-	const breakdown = incomeBreakdown(
-		visiblePie.reduce((sum, month) => sum + month.income, 0),
-		pieCategories.map((category) => ({
-			...category,
-			amount: visiblePie.reduce((sum, month) => sum + (month.budgets[category.id] || 0), 0),
-		})),
-	);
+	const pieMonth = periods[periods.length - 1].month;
+	const breakdown = incomeBreakdownForMonth(pie, pieMonth);
 	const slices = [
 		...breakdown.items.map((item, index) => ({
 			...item,
@@ -275,7 +300,9 @@ export default function OverviewCharts({
 			<div className="order-0 flex flex-wrap items-center justify-between gap-3 lg:col-span-5">
 				<div>
 					<p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Time range</p>
-					<p className="text-xs text-gray-500 dark:text-gray-400">Ending on the selected date</p>
+					<p className="text-xs text-gray-500 dark:text-gray-400">
+						Cash flow and spending by budget, ending on the selected date
+					</p>
 				</div>
 				<div
 					role="group"
@@ -335,7 +362,7 @@ export default function OverviewCharts({
 				aria-labelledby="overview-trend-title"
 			>
 				<AccountSelector
-					label="Account for income, expenses and delta"
+					label="Account for income, expenses, delta and balance"
 					accounts={accounts}
 					value={selectedTrend}
 					onChange={setTrendAccount}
@@ -344,22 +371,41 @@ export default function OverviewCharts({
 					id="overview-trend-title"
 					className="text-lg font-semibold text-gray-900 dark:text-white"
 				>
-					Income, expenses and delta
+					Income, expenses, delta and balance
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Delta is income minus expenses.
+					Delta is income minus expenses. Balance is the paid balance at each month’s cutoff.
 				</p>
-				{hasData ? (
+				{selectedTrend !== null ? (
 					<div className="mt-4 h-72 sm:h-80">
 						<Line
 							data={trendData}
 							options={commonOptions}
-							aria-label="Income, expenses and delta by month"
+							aria-label="Income, expenses, delta and account balance by month"
 							role="img"
 						/>
 					</div>
 				) : (
-					<p className="py-16 text-center text-sm text-gray-500">No transactions in this period.</p>
+					<p className="py-16 text-center text-sm text-gray-500">
+						Add an account to view the chart.
+					</p>
+				)}
+				{balanceLoading && (
+					<p className="mt-2 text-xs text-gray-500" role="status">
+						Loading account balance history…
+					</p>
+				)}
+				{balanceError && (
+					<p className="mt-2 text-sm text-red-600" role="alert">
+						Could not load account balance history.{' '}
+						<button
+							type="button"
+							className="font-semibold underline"
+							onClick={() => void retryBalances()}
+						>
+							Retry
+						</button>
+					</p>
 				)}
 			</section>
 			<section
@@ -412,7 +458,7 @@ export default function OverviewCharts({
 					Income by budget spending
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Paid income in the selected full months: <strong>{currency(breakdown.income)}</strong>.
+					Paid income in {monthLabel(pieMonth)}: <strong>{currency(breakdown.income)}</strong>.
 					Percentages show each expense as a share of income.
 				</p>
 				{breakdown.overspent > 0 && breakdown.income > 0 && (
@@ -465,24 +511,28 @@ export default function OverviewCharts({
 				</summary>
 				<div className="mt-4 overflow-x-auto">
 					<table className="w-full text-left text-sm">
-						<caption className="sr-only">Income, expenses and delta per month</caption>
+						<caption className="sr-only">
+							Income, expenses, delta and account balance per month
+						</caption>
 						<thead className="text-gray-500">
 							<tr>
 								<th className="py-2 pr-4">Month</th>
 								<th className="py-2 pr-4">Income</th>
 								<th className="py-2 pr-4">Expenses</th>
-								<th className="py-2">Delta</th>
+								<th className="py-2 pr-4">Delta</th>
+								<th className="py-2">Balance</th>
 							</tr>
 						</thead>
 						<tbody>
-							{visible.map((month) => (
+							{visible.map((month, index) => (
 								<tr key={month.month} className="border-t border-gray-100 dark:border-gray-700">
 									<th scope="row" className="py-2 pr-4 font-medium">
 										{monthLabel(month.month)}
 									</th>
 									<td className="py-2 pr-4">{currency(month.income)}</td>
 									<td className="py-2 pr-4">{currency(month.expense)}</td>
-									<td className="py-2">{currency(month.delta)}</td>
+									<td className="py-2 pr-4">{currency(month.delta)}</td>
+									<td className="py-2">{balances ? currency(balances[index]) : '—'}</td>
 								</tr>
 							))}
 						</tbody>
@@ -490,10 +540,10 @@ export default function OverviewCharts({
 				</div>
 			</details>
 			<p className="order-5 text-xs leading-relaxed text-gray-500 lg:col-span-5 dark:text-gray-400">
-				The cash-flow chart includes paid and unpaid transactions through the selected date. Budget
-				charts use paid transactions and cover complete months, as on the Budgets page. Transfers
-				count as income or expenses for the selected account; recurring transactions are counted in
-				each applicable month.
+				The cash-flow chart includes paid and unpaid transactions through the selected date. Account
+				balances use paid transactions through each date. Budget charts use paid transactions and
+				cover complete months, as on the Budgets page. Transfers count as income or expenses for the
+				selected account; recurring transactions are counted in each applicable month.
 			</p>
 		</div>
 	);

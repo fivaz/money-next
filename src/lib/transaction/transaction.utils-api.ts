@@ -33,9 +33,10 @@ export const mutateTransactions = (
 	// A transaction can affect multiple budgets, accounts, and reference months.
 	void mutate(
 		(key) =>
-			typeof key === 'string' &&
-			/^(\/?api\/)(budgets(?:\/|\?)|budgeted-spent(?:\?|$)|accounts\/|balance(?:\/|\?|$))/.test(
-				key,
-			),
+			(Array.isArray(key) && key[0] === 'account-balance-history') ||
+			(typeof key === 'string' &&
+				/^(\/?api\/)(budgets(?:\/|\?)|budgeted-spent(?:\?|$)|accounts\/|balance(?:\/|\?|$))/.test(
+					key,
+				)),
 	);
 };

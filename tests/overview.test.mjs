@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { overviewMonths, summarizeMonths, incomeBreakdown } from '../src/lib/overview/overview.ts';
+import {
+	overviewMonths,
+	summarizeMonths,
+	incomeBreakdown,
+	incomeBreakdownForMonth,
+} from '../src/lib/overview/overview.ts';
+import { fetchAccountBalanceHistory } from '../src/lib/overview/balance-history.ts';
 
 const periods = overviewMonths('2024-03-08', 3);
 assert.deepEqual(periods, [
@@ -126,3 +132,44 @@ assert.equal(over.items[0].percentage, 125);
 assert.equal(over.overspent, 2500);
 assert.equal(incomeBreakdown(0, [{ id: '12', name: 'Food', amount: 1 }]).items[0].percentage, null);
 console.log('PASS income breakdown for remaining, overspending and no income');
+
+// The pie always uses only the selected reference month, even when a wider history is loaded.
+const monthPie = incomeBreakdownForMonth(result, '2024-02');
+assert.equal(monthPie.income, 10000);
+assert.deepEqual(
+	monthPie.items.map(({ id, amount }) => ({ id, amount })),
+	[
+		{ id: '12', amount: 2000 },
+		{ id: 'unbudgeted', amount: 8000 },
+	],
+);
+const febOnly = summarizeMonths(input, periods.slice(1, 2), 'Europe/Zurich', 1);
+assert.deepEqual(incomeBreakdownForMonth(febOnly, '2024-02'), monthPie);
+assert.equal(incomeBreakdownForMonth(result, '2024-01').income, 0);
+assert.deepEqual(incomeBreakdownForMonth(result, '2030-01').items, []);
+
+// Each account balance point comes from the existing dated balance API, including opening history.
+const requests = [];
+const values = { '2024-01-31': 125000, '2024-02-29': 130000, '2024-03-08': 127500 };
+const mockFetch = async (url) => {
+	requests.push(url);
+	const date = new URL(url, 'http://localhost').searchParams.get('asOf');
+	return { ok: true, json: async () => values[date] };
+};
+assert.deepEqual(
+	await fetchAccountBalanceHistory(
+		7,
+		periods.map((p) => p.cutoff),
+		mockFetch,
+	),
+	[125000, 130000, 127500],
+);
+assert.deepEqual(
+	requests,
+	periods.map((p) => `/api/accounts/7/balance?asOf=${p.cutoff}`),
+);
+await assert.rejects(fetchAccountBalanceHistory(7, ['2024-02-29'], async () => ({ ok: false })));
+await assert.rejects(
+	fetchAccountBalanceHistory(7, ['2024-02-29'], async () => ({ ok: true, json: async () => null })),
+);
+console.log('PASS single-month income breakdown and historical balance requests');

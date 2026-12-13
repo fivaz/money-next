@@ -160,3 +160,17 @@ export function incomeBreakdown(
 		})),
 	};
 }
+
+/** Budget allocation is always based on one complete reference month. */
+export function incomeBreakdownForMonth(
+	summary: ReturnType<typeof summarizeMonths>,
+	month: string,
+) {
+	const selected = summary.budgetMonths.find((item) => item.month === month);
+	return incomeBreakdown(
+		selected?.income ?? 0,
+		summary.categories
+			.filter((category) => (selected?.budgets[category.id] ?? 0) > 0)
+			.map((category) => ({ ...category, amount: selected!.budgets[category.id] })),
+	);
+}
