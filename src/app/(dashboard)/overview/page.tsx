@@ -2,6 +2,9 @@ import { cookies } from 'next/headers';
 import { Heading } from '@/components/base/heading';
 import DateSwitcher from '@/components/date-switcher/DateSwitcher';
 import OverviewCharts from '@/components/overview/OverviewCharts';
+import OverviewDetails from '@/components/overview/OverviewDetails';
+import { getCurrentMonthBudgetsWithDetails } from '@/lib/budget/budget.actions';
+import type { Transaction } from '@/lib/transaction/transaction.model';
 import { fetchAPI } from '@/lib/shared/api.utils.actions';
 import { COOKIE } from '@/lib/const';
 import { overviewMonths, type OverviewTransaction } from '@/lib/overview/overview';
@@ -24,15 +27,18 @@ export default async function OverviewPage({ searchParams }: Props) {
 	} catch {
 		periods = overviewMonths(today);
 	}
-	const [accounts, rawTransactions]: [
+	const selectedDate = periods[periods.length - 1].cutoff;
+	const [accounts, rawTransactions, budgets]: [
 		Awaited<ReturnType<typeof getAccounts>>,
-		OverviewTransaction[],
+		(OverviewTransaction & Transaction)[],
+		Awaited<ReturnType<typeof getCurrentMonthBudgetsWithDetails>>,
 	] = await Promise.all([
 		getAccounts(),
 		fetchAPI(
 			`transactions/overview?from=${periods[0].month}-01&through=${periods[periods.length - 1].end}`,
 			{ cache: 'no-store' },
 		),
+		getCurrentMonthBudgetsWithDetails(selectedDate),
 	]);
 	const transactions = rawTransactions.map(
 		({
@@ -81,6 +87,12 @@ export default async function OverviewPage({ searchParams }: Props) {
 				accounts={accounts}
 				transactions={transactions}
 				periods={periods}
+				timezone={timezone}
+			/>
+			<OverviewDetails
+				transactions={rawTransactions}
+				budgets={budgets}
+				asOf={selectedDate}
 				timezone={timezone}
 			/>
 		</section>
