@@ -24,7 +24,11 @@ export function useTransactionListActions(
 	const isFromSource = (transaction: Omit<Transaction, 'id'>) => {
 		if (!source) return false;
 		if (source.type === 'account') return transaction.account?.id === source.id;
-		if (source.type === 'budget') return transaction.budget?.id === source.id;
+		if (source.type === 'budget')
+			return (
+				transaction.budget?.id === source.id ||
+				!!transaction.allocations?.some((part) => part.budget.id === source.id)
+			);
 		return false;
 	};
 
@@ -53,6 +57,7 @@ export function useTransactionListActions(
 		} catch (err) {
 			console.error('Create failed', err);
 			setTransactions(previousTransactions);
+			throw err;
 		}
 	};
 
@@ -60,7 +65,13 @@ export function useTransactionListActions(
 		const previousTransactions = transactions; // Save the full list before optimistic update
 
 		setTransactions((prev) =>
-			prev.map((current) => (current.id === toUpdate.id ? toUpdate : current)),
+			prev.flatMap((current) =>
+				current.id !== toUpdate.id
+					? [current]
+					: source?.type === 'budget' && !isFromSource(toUpdate)
+						? []
+						: [toUpdate],
+			),
 		);
 
 		try {
@@ -69,7 +80,8 @@ export function useTransactionListActions(
 			mutateTransactions(toUpdate, asOf, source);
 		} catch (err) {
 			console.error('Update failed', err);
-			setTransactions(previousTransactions); // ⬅️ Restore old state on failure
+			setTransactions(previousTransactions); // Restore old state on failure
+			throw err;
 		}
 	};
 

@@ -110,7 +110,7 @@ export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
 												<LoaderCircleIcon className="size-5 animate-spin" />
 											</div>
 										) : (
-											<BudgetTransactions />
+											<BudgetTransactions budgetId={budget.id} />
 										)}
 									</motion.div>
 								</DisclosurePanel>

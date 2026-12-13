@@ -24,7 +24,7 @@ export default function ProgressBar({ budget, transactions }: ProgressBarProps) 
 	const dayOfMonthPercentage = Math.round((currentDay / daysInMonth) * 100);
 
 	// Calculate total spent from transactions
-	const totalSpent = sumTransactions(transactions);
+	const totalSpent = sumTransactions(transactions, budget.id);
 
 	const amount = budget.amount + (budget.accumulativeAmount || 0);
 

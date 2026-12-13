@@ -25,8 +25,22 @@ export const sortTransactions = (a: Transaction, b: Transaction, desc: boolean =
 	return desc ? timeB - timeA : timeA - timeB;
 };
 
-export const sumTransactions = (transactions: Transaction[]): number =>
-	transactions.filter((t) => t.isPaid).reduce((sum, t) => sum + getAmount(t, t.account.id), 0);
+export const getBudgetAmount = (transaction: Transaction, budgetId: number): number => {
+	if (transaction.allocations?.length) {
+		const part = transaction.allocations.find((allocation) => allocation.budget.id === budgetId);
+		return part ? Math.sign(transaction.amount) * part.amount : 0;
+	}
+	return transaction.budget?.id === budgetId ? transaction.amount : 0;
+};
+
+export const sumTransactions = (transactions: Transaction[], budgetId?: number): number =>
+	transactions
+		.filter((t) => t.isPaid)
+		.reduce(
+			(sum, t) =>
+				sum + (budgetId === undefined ? getAmount(t, t.account.id) : getBudgetAmount(t, budgetId)),
+			0,
+		);
 
 export const getAmount = (transaction: Transaction, accountId: number): number => {
 	// Make amount positive if this account is the destination

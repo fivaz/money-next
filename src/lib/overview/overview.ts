@@ -8,6 +8,7 @@ export type OverviewTransaction = {
 	account: { id: number };
 	destination: { id: number } | null;
 	budget: { id: number; name: string } | null;
+	allocations?: { budget: { id: number; name: string }; amount: number }[];
 };
 
 export type OverviewMonth = {
@@ -62,16 +63,26 @@ export function summarizeMonths(
 				occursInPeriod(transaction, month, end, dates.get(transaction)!)
 			)
 				income += transaction.amount;
+			const hasAllocations = !!transaction.allocations?.length;
 			// A positive unbudgeted transaction is income, not a refund against unbudgeted spending.
-			if (!transaction.budget && transaction.amount >= 0) continue;
+			if (!hasAllocations && !transaction.budget && transaction.amount >= 0) continue;
 			const inMonth =
-				transaction.budget && transaction.referenceDate
+				(hasAllocations || transaction.budget) && transaction.referenceDate
 					? transaction.referenceDate.slice(0, 7) === month
 					: occursInPeriod(transaction, month, end, dates.get(transaction)!);
 			if (!inMonth) continue;
-			const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
-			names.set(key, transaction.budget?.name || 'No budget');
-			netByBudget[key] = (netByBudget[key] || 0) + transaction.amount;
+			if (hasAllocations) {
+				for (const allocation of transaction.allocations!) {
+					const key = String(allocation.budget.id);
+					names.set(key, allocation.budget.name);
+					netByBudget[key] =
+						(netByBudget[key] || 0) + Math.sign(transaction.amount) * allocation.amount;
+				}
+			} else {
+				const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
+				names.set(key, transaction.budget?.name || 'No budget');
+				netByBudget[key] = (netByBudget[key] || 0) + transaction.amount;
+			}
 		}
 		const budgets: Record<string, number> = {};
 		let expense = 0;

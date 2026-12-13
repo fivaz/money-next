@@ -7,7 +7,7 @@ import { ChangeEvent } from 'react';
 import { Transaction } from '@/lib/transaction/transaction.model';
 
 type RecurringSectionProps = {
-	transaction: Transaction;
+	transaction: Pick<Transaction, 'spreadStart' | 'spreadEnd'>;
 	handleChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
 };
 

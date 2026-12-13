@@ -45,6 +45,7 @@ export default async function OverviewPage({ searchParams }: Props) {
 			account,
 			destination,
 			budget,
+			allocations,
 		}) => ({
 			amount,
 			isPaid,
@@ -55,6 +56,10 @@ export default async function OverviewPage({ searchParams }: Props) {
 			account: { id: account.id },
 			destination: destination ? { id: destination.id } : null,
 			budget: budget ? { id: budget.id, name: budget.name } : null,
+			allocations: allocations?.map((part) => ({
+				amount: part.amount,
+				budget: { id: part.budget.id, name: part.budget.name },
+			})),
 		}),
 	);
 	return (

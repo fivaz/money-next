@@ -8,6 +8,7 @@ import {
 	ClockIcon,
 	CogIcon,
 	CompassIcon,
+	SplitIcon,
 } from 'lucide-react';
 import TransactionFormButton from '@/components/transaction/transaction-form/TransactionFormButton';
 import { format, parseISO } from 'date-fns';
@@ -19,12 +20,14 @@ import TransactionItemAmount from '@/components/transaction/TransactionItem/Tran
 
 type TransactionItemProps = {
 	accountId?: number;
+	budgetId?: number;
 	transaction: Transaction;
 };
 
 export default function TransactionItem({
 	transaction,
 	accountId = transaction.account.id,
+	budgetId,
 }: TransactionItemProps) {
 	const date = useMemo(() => {
 		const date = parseISO(transaction.date);
@@ -37,28 +40,50 @@ export default function TransactionItem({
 
 	return (
 		<li className="flex items-center justify-between bg-white px-3 py-2 dark:bg-gray-700">
-			<div className="flex items-center gap-2 truncate">
-				<Text className="block w-10 md:hidden">{date.short}</Text>
+			<div className="min-w-0 flex-1">
+				<div className="flex items-center gap-2 truncate">
+					<Text className="block w-10 md:hidden">{date.short}</Text>
 
-				<div className="hidden items-center gap-2 md:flex">
-					<Text className="flex shrink-0 items-center gap-2">
-						<CalendarIcon className="hidden size-4 shrink-0 md:block" />
-						<span className="hidden w-12 md:block">{date.long}</span>
-					</Text>
+					<div className="hidden items-center gap-2 md:flex">
+						<Text className="flex shrink-0 items-center gap-2">
+							<CalendarIcon className="hidden size-4 shrink-0 md:block" />
+							<span className="hidden w-12 md:block">{date.long}</span>
+						</Text>
 
-					<Text className="hidden shrink-0 items-center gap-2 md:flex">
-						<ClockIcon className="size-4 shrink-0" />
-						<span className="w-10">{date.time}</span>
-					</Text>
+						<Text className="hidden shrink-0 items-center gap-2 md:flex">
+							<ClockIcon className="size-4 shrink-0" />
+							<span className="w-10">{date.time}</span>
+						</Text>
+					</div>
+
+					<Strong>
+						<IconView className="size-4 shrink-0 text-yellow-500" name={transaction.budget?.icon} />
+					</Strong>
+
+					<Strong className="flex-1 truncate">
+						{transaction.description.trim() || transaction.budget?.name}
+					</Strong>
 				</div>
-
-				<Strong>
-					<IconView className="size-4 shrink-0 text-yellow-500" name={transaction.budget?.icon} />
-				</Strong>
-
-				<Strong className="flex-1 truncate">
-					{transaction.description.trim() || transaction.budget?.name}
-				</Strong>
+				{(transaction.allocations?.length ?? 0) > 1 && (
+					<div
+						className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-0 md:pl-28"
+						aria-label="Budget allocations"
+					>
+						{transaction.allocations!.map((part) => (
+							<span
+								key={part.budget.id}
+								className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
+							>
+								<IconView name={part.budget.icon} className="size-3.5" />
+								{part.budget.name} · {`CHF ${(part.amount / 100).toFixed(2)}`}
+							</span>
+						))}
+						<span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+							<SplitIcon className="size-3.5" />
+							Split
+						</span>
+					</div>
+				)}
 			</div>
 
 			<div className="flex shrink-0 items-center gap-2">
@@ -81,7 +106,11 @@ export default function TransactionItem({
 				)}
 
 				<Text>
-					<TransactionItemAmount transaction={transaction} accountId={accountId} />
+					<TransactionItemAmount
+						transaction={transaction}
+						accountId={accountId}
+						budgetId={budgetId}
+					/>
 				</Text>
 
 				<TransactionFormButton transaction={transaction} size="p-2">

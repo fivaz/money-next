@@ -1,7 +1,7 @@
 import { PropsWithChildren } from 'react';
 import clsx from 'clsx';
 import { formatMoney } from '@/lib/shared/utils';
-import { getAmount } from '@/lib/transaction/transaction.utils';
+import { getAmount, getBudgetAmount } from '@/lib/transaction/transaction.utils';
 import { Transaction } from '@/lib/transaction/transaction.model';
 import { parseISODate } from '@/lib/shared/date.utils';
 import { startOfDay } from 'date-fns';
@@ -10,10 +10,18 @@ import { useAsOf } from '@/lib/shared/date.utils.client';
 type MoneyTextProps = PropsWithChildren<{
 	transaction: Transaction;
 	accountId: number;
+	budgetId?: number;
 }>;
 
-export default function TransactionItemAmount({ transaction, accountId }: MoneyTextProps) {
-	const amount = getAmount(transaction, accountId);
+export default function TransactionItemAmount({
+	transaction,
+	accountId,
+	budgetId,
+}: MoneyTextProps) {
+	const amount =
+		budgetId !== undefined
+			? getBudgetAmount(transaction, budgetId)
+			: getAmount(transaction, accountId);
 	const isNegative = amount < 0;
 	const sign = isNegative ? '-' : '+';
 	const asOf = useAsOf();
