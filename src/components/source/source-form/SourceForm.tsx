@@ -99,7 +99,12 @@ export default function SourceForm({ source, isOpen, closeFormAction }: SourceFo
 					</Field>
 					<Field className="col-span-1">
 						<Label>Balance</Label>
-						<MoneyInput required name="balance" defaultValue={source?.balance.toString()} />
+						<MoneyInput
+							showCurrency
+							required
+							name="balance"
+							defaultValue={source?.balance.toString()}
+						/>
 					</Field>
 				</div>
 
