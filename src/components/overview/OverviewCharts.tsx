@@ -28,6 +28,7 @@ import {
 import clsx from 'clsx';
 import {
 	incomeBreakdownForMonth,
+	distinctSpendingColors,
 	spendingByTag,
 	summarizeMonths,
 	type OverviewPeriod,
@@ -92,11 +93,11 @@ export default function OverviewCharts({
 	const [trendRange, setTrendRange] = useState<ChartRange>(6);
 	const [balanceRange, setBalanceRange] = useState<ChartRange>(6);
 	const [budgetRange, setBudgetRange] = useState<ChartRange>(6);
-	const [tagRange, setTagRange] = useState<ChartRange>(6);
+	const [budgetGrouping, setBudgetGrouping] = useState<'budget' | 'tag'>('budget');
+	const [hiddenSpendingSeries, setHiddenSpendingSeries] = useState<string[]>([]);
 	const [trendAccount, setTrendAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [balanceAccount, setBalanceAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [budgetAccount, setBudgetAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
-	const [tagAccount, setTagAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [pieAccount, setPieAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const accountIds = useMemo(() => accounts.map((account) => account.id), [accounts]);
 	const resolveAccount = (selected: AccountSelection): AccountSelection =>
@@ -108,7 +109,6 @@ export default function OverviewCharts({
 	const selectedTrend = resolveAccount(trendAccount);
 	const selectedBalance = resolveAccount(balanceAccount);
 	const selectedBudget = resolveAccount(budgetAccount);
-	const selectedTag = resolveAccount(tagAccount);
 	const selectedPie = resolveAccount(pieAccount);
 	const trend = useMemo(
 		() =>
@@ -131,21 +131,6 @@ export default function OverviewCharts({
 				selectedBudget === 'all' ? accountIds : undefined,
 			),
 		[transactions, periods, timezone, selectedBudget, accountIds],
-	);
-	const tagSummary = useMemo(
-		() =>
-			summarizeMonths(
-				selectedTag === null ? [] : transactions,
-				periods,
-				timezone,
-				typeof selectedTag === 'number' ? selectedTag : undefined,
-				selectedTag === 'all' ? accountIds : undefined,
-			),
-		[transactions, periods, timezone, selectedTag, accountIds],
-	);
-	const tagSpending = useMemo(
-		() => spendingByTag(tagSummary.budgetMonths.slice(-tagRange), tags),
-		[tagSummary, tagRange, tags],
 	);
 	const pie = useMemo(
 		() =>
@@ -221,7 +206,7 @@ export default function OverviewCharts({
 		maintainAspectRatio: false,
 		interaction: { mode: 'index', intersect: false },
 		plugins: {
-			legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
+			legend: { display: false },
 			tooltip: {
 				callbacks: { label: (ctx) => `${ctx.dataset.label}: ${currency(ctx.parsed.y ?? 0)}` },
 			},
@@ -278,28 +263,29 @@ export default function OverviewCharts({
 			},
 		],
 	};
+	const tagSpending = spendingByTag(visibleBudgets, tags, budget.categories);
+	const spendingGroups =
+		budgetGrouping === 'budget'
+			? usedCategories.map((category) => ({ ...category, color: '', kind: 'budget' as const }))
+			: tagSpending.groups;
+	const spendingMonths =
+		budgetGrouping === 'budget'
+			? visibleBudgets.map((month) => ({ month: month.month, amounts: month.budgets }))
+			: tagSpending.months;
+	const seriesColors = distinctSpendingColors(spendingGroups);
 	const budgetData = {
 		labels: budgetLabels,
-		datasets: usedCategories.map((category) => ({
-			label: category.name,
-			data: visibleBudgets.map((month) => month.budgets[category.id] || 0),
-			backgroundColor:
-				category.id === 'unbudgeted'
-					? '#000000'
-					: palette[
-							budget.categories.findIndex((item) => item.id === category.id) % palette.length
-						],
-			borderColor: category.id === 'unbudgeted' ? '#94a3b8' : 'transparent',
-			borderWidth: category.id === 'unbudgeted' ? 1 : 0,
-			borderRadius: 3,
-		})),
-	};
-	const tagData = {
-		labels: tagSpending.months.map((month) => monthLabel(month.month)),
-		datasets: tagSpending.groups.map((group) => ({
-			label: group.name,
-			data: tagSpending.months.map((month) => month.amounts[group.id] || 0),
-			backgroundColor: group.color,
+		datasets: spendingGroups.map((group, index) => ({
+			label:
+				budgetGrouping === 'tag' && group.kind === 'budget' && group.id !== 'budget:unbudgeted'
+					? `${group.name} (budget)`
+					: group.name,
+			data: spendingMonths.map((month) => month.amounts[group.id] || 0),
+			backgroundColor: seriesColors[index],
+			hidden: hiddenSpendingSeries.includes(group.id),
+			borderColor:
+				group.id === 'unbudgeted' || group.id === 'budget:unbudgeted' ? '#94a3b8' : 'transparent',
+			borderWidth: group.id === 'unbudgeted' || group.id === 'budget:unbudgeted' ? 1 : 0,
 			borderRadius: 3,
 		})),
 	};
@@ -518,7 +504,7 @@ export default function OverviewCharts({
 				aria-labelledby="overview-budget-title"
 			>
 				<AccountSelector
-					label="Account for spending by budget"
+					label="Account for spending by budget or tag"
 					accounts={accounts}
 					value={selectedBudget}
 					onChange={setBudgetAccount}
@@ -527,67 +513,139 @@ export default function OverviewCharts({
 					id="overview-budget-title"
 					className="text-lg font-semibold text-gray-900 dark:text-white"
 				>
-					Spending by budget
+					Spending by {budgetGrouping === 'budget' ? 'budget' : 'tag'}
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Paid expenses grouped by budget, net of refunds and using reference dates when available.
-					Includes transactions without a budget.
+					Paid expenses net of refunds, using reference dates when available.{' '}
+					{budgetGrouping === 'tag'
+						? 'Untagged budgets remain separate. Budgets with multiple tags appear in each group, so totals may overlap. Current tags apply to all shown months.'
+						: 'Includes transactions without a budget.'}
 				</p>
+				<div
+					role="group"
+					aria-label="Group spending by"
+					className="clear-both mt-4 inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800"
+				>
+					{(['budget', 'tag'] as const).map((grouping) => (
+						<button
+							key={grouping}
+							type="button"
+							aria-pressed={budgetGrouping === grouping}
+							onClick={() => setBudgetGrouping(grouping)}
+							className={clsx(
+								'rounded-md px-3 py-1.5 text-sm font-semibold transition',
+								budgetGrouping === grouping
+									? 'bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-white'
+									: 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
+							)}
+						>
+							{grouping === 'budget' ? 'Budgets' : 'Tags'}
+						</button>
+					))}
+				</div>
 				<ChartRangeControl
-					label="Spending by budget time range"
+					label="Spending time range"
 					value={budgetRange}
 					onChange={setBudgetRange}
 				/>
-				{usedCategories.length ? (
-					<div className="mt-4 h-80 sm:h-96">
-						<Bar
-							key={budgetRange}
-							data={budgetData}
-							options={spendingOptions}
-							aria-label="Monthly expenses by budget"
-							role="img"
-						/>
-					</div>
-				) : (
-					<p className="py-16 text-center text-sm text-gray-500">No expenses in this period.</p>
-				)}
-			</section>
-			<section
-				className={clsx(card, 'order-4 lg:col-span-5')}
-				aria-labelledby="overview-tags-title"
-			>
-				<AccountSelector
-					label="Account for spending by tag"
-					accounts={accounts}
-					value={selectedTag}
-					onChange={setTagAccount}
-				/>
-				<h2
-					id="overview-tags-title"
-					className="text-lg font-semibold text-gray-900 dark:text-white"
-				>
-					Spending by tag
-				</h2>
-				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Paid budget spending grouped by tag, using reference dates. A budget can have multiple
-					tags, so totals may overlap. Untagged includes expenses without a budget. Current tags
-					apply to all shown months.
-				</p>
-				<ChartRangeControl
-					label="Spending by tag time range"
-					value={tagRange}
-					onChange={setTagRange}
-				/>
-				{tagSpending.groups.length ? (
-					<div className="mt-4 h-80 sm:h-96">
-						<Bar
-							key={tagRange}
-							data={tagData}
-							options={spendingOptions}
-							aria-label="Monthly expenses by tag"
-							role="img"
-						/>
-					</div>
+				{spendingGroups.length ? (
+					<>
+						<div className="mt-4 overflow-x-auto">
+							<div
+								className="h-[32rem] sm:h-[40rem]"
+								style={{ minWidth: Math.max(700, budgetRange * 100) }}
+							>
+								<Bar
+									key={`${budgetRange}-${budgetGrouping}`}
+									data={budgetData}
+									options={spendingOptions}
+									aria-label={`Monthly expenses by ${budgetGrouping}`}
+									role="img"
+								/>
+							</div>
+						</div>
+						<div
+							className="mt-4 flex flex-wrap gap-x-4 gap-y-2"
+							role="group"
+							aria-label="Toggle spending series"
+						>
+							{spendingGroups.map((group, index) => {
+								const visible = !hiddenSpendingSeries.includes(group.id);
+								return (
+									<button
+										key={group.id}
+										type="button"
+										aria-pressed={visible}
+										onClick={() =>
+											setHiddenSpendingSeries((current) =>
+												visible ? [...current, group.id] : current.filter((id) => id !== group.id),
+											)
+										}
+										className={clsx(
+											'inline-flex items-center gap-1.5 text-sm font-medium',
+											visible
+												? 'text-slate-700 dark:text-slate-200'
+												: 'text-slate-400 line-through dark:text-slate-500',
+										)}
+									>
+										<span
+											className="size-3 shrink-0 rounded-full"
+											style={{ backgroundColor: seriesColors[index] }}
+										/>
+										{budgetData.datasets[index].label}
+									</button>
+								);
+							})}
+						</div>
+						<p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+							Select a label to hide or show its series.
+						</p>
+						<details className="mt-4">
+							<summary className="cursor-pointer text-sm font-semibold">Spending figures</summary>
+							<div className="mt-2 overflow-x-auto">
+								<table className="w-full text-left text-sm">
+									<caption className="sr-only">Monthly spending by {budgetGrouping}</caption>
+									<thead>
+										<tr>
+											<th scope="col" className="py-2 pr-4">
+												{budgetGrouping === 'budget' ? 'Budget' : 'Tag or budget'}
+											</th>
+											{spendingMonths.map((month) => (
+												<th
+													key={month.month}
+													scope="col"
+													className="px-3 py-2 text-right whitespace-nowrap"
+												>
+													{monthLabel(month.month)}
+												</th>
+											))}
+										</tr>
+									</thead>
+									<tbody>
+										{spendingGroups.map((group, index) => (
+											<tr key={group.id} className="border-t border-gray-100 dark:border-gray-700">
+												<th scope="row" className="py-2 pr-4 text-left font-medium">
+													<span
+														className="mr-2 inline-block size-3 rounded-full"
+														style={{ backgroundColor: seriesColors[index] }}
+													/>
+													{budgetData.datasets[index].label}
+												</th>
+												{spendingMonths.map((month) => (
+													<td
+														key={month.month}
+														className="px-3 py-2 text-right whitespace-nowrap tabular-nums"
+													>
+														{currency(month.amounts[group.id] || 0)}
+													</td>
+												))}
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+						</details>
+					</>
 				) : (
 					<p className="py-16 text-center text-sm text-gray-500">No expenses in this period.</p>
 				)}

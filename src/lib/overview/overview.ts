@@ -185,25 +185,107 @@ export function incomeBreakdownForMonth(
 	);
 }
 
-/** A budget may belong to multiple tags; unassigned and unbudgeted spending appears once under Untagged. */
+/** Group tagged budgets under each tag while retaining every untagged budget separately. */
 export function spendingByTag(
 	months: OverviewMonth[],
 	tags: { id: number; name: string; color: string; budgetIds: number[] }[],
+	categories: BudgetCategory[],
 ) {
-	const groups = tags.map((tag) => ({ id: String(tag.id), name: tag.name, color: tag.color }));
+	const groups = tags.map((tag) => ({
+		id: `tag:${tag.id}`,
+		name: tag.name,
+		color: tag.color,
+		kind: 'tag' as const,
+	}));
+	const byBudget = new Map(categories.map((category) => [category.id, category.name]));
+	const untagged = new Map<string, { id: string; name: string; color: string; kind: 'budget' }>();
 	const grouped = months.map((month) => {
 		const amounts: Record<string, number> = {};
 		for (const [budgetId, amount] of Object.entries(month.budgets)) {
-			const matches = tags.filter((tag) => tag.budgetIds.includes(Number(budgetId)));
-			if (!matches.length) amounts.untagged = (amounts.untagged || 0) + amount;
-			for (const tag of matches) amounts[String(tag.id)] = (amounts[String(tag.id)] || 0) + amount;
+			const matches = tags.filter(
+				(tag) => budgetId !== 'unbudgeted' && tag.budgetIds.includes(Number(budgetId)),
+			);
+			if (!matches.length) {
+				const id = `budget:${budgetId}`;
+				untagged.set(id, {
+					id,
+					name:
+						byBudget.get(budgetId) ??
+						(budgetId === 'unbudgeted' ? 'No budget' : `Budget ${budgetId}`),
+					color: '',
+					kind: 'budget',
+				});
+				amounts[id] = (amounts[id] || 0) + amount;
+			}
+			for (const tag of matches) {
+				const id = `tag:${tag.id}`;
+				amounts[id] = (amounts[id] || 0) + amount;
+			}
 		}
 		return { month: month.month, amounts };
 	});
-	if (grouped.some((month) => month.amounts.untagged))
-		groups.push({ id: 'untagged', name: 'Untagged', color: '#000000' });
 	return {
-		groups: groups.filter((group) => grouped.some((month) => month.amounts[group.id])),
+		groups: [...groups, ...untagged.values()].filter((group) =>
+			grouped.some((month) => month.amounts[group.id]),
+		),
 		months: grouped,
 	};
+}
+
+const spendingColors = [
+	'#d97706',
+	'#0d9488',
+	'#8b5cf6',
+	'#e11d48',
+	'#0284c7',
+	'#65a30d',
+	'#c026d3',
+	'#ea580c',
+	'#4f46e5',
+	'#0f766e',
+	'#a16207',
+	'#be185d',
+	'#0369a1',
+	'#4d7c0f',
+	'#7e22ce',
+	'#b45309',
+	'#be123c',
+	'#1d4ed8',
+	'#15803d',
+	'#9333ea',
+];
+
+/** Keep every series a different color, reserving black for transactions without a budget. */
+export function distinctSpendingColors(groups: { id: string; color?: string }[]): string[] {
+	const used = new Set(['#000000']);
+	let candidate = 0;
+	return groups.map((group) => {
+		if (group.id === 'unbudgeted' || group.id === 'budget:unbudgeted') return '#000000';
+		const preferred = group.color?.toLowerCase();
+		if (preferred && /^#[0-9a-f]{6}$/.test(preferred) && !used.has(preferred)) {
+			used.add(preferred);
+			return preferred;
+		}
+		let color: string;
+		do {
+			if (candidate < spendingColors.length) color = spendingColors[candidate];
+			else {
+				// Golden-angle hues spread new colors around the wheel instead of repeating a short palette.
+				const hue = (candidate * 137.508) % 360;
+				const saturation = candidate % 2 ? 0.72 : 0.88;
+				const lightness = [0.38, 0.48, 0.58][Math.floor(candidate / 2) % 3];
+				const channel = (n: number) => {
+					const k = (n + hue / 30) % 12;
+					const a = saturation * Math.min(lightness, 1 - lightness);
+					return Math.round(255 * (lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))))
+						.toString(16)
+						.padStart(2, '0');
+				};
+				color = `#${channel(0)}${channel(8)}${channel(4)}`;
+			}
+			candidate++;
+		} while (used.has(color));
+		used.add(color);
+		return color;
+	});
 }

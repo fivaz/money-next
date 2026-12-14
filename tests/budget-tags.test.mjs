@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { spendingByTag, summarizeMonths } from '../src/lib/overview/overview.ts';
+import {
+	distinctSpendingColors,
+	spendingByTag,
+	summarizeMonths,
+} from '../src/lib/overview/overview.ts';
 
 const tx = (extra) => ({
 	date: '2026-01-15T12:00:00Z',
@@ -27,16 +31,44 @@ const data = [
 		],
 	}),
 	tx({ amount: -900, budget: null }),
+	tx({ amount: -700, budget: { id: 3, name: 'Other' } }),
+	tx({ amount: -600, budget: { id: 4, name: 'Leisure' } }),
 	tx({ amount: -400, budget: { id: 3, name: 'Other' }, isPaid: false }),
 ];
 const summary = summarizeMonths(data, periods, 'Europe/Zurich', 1);
-const grouped = spendingByTag(summary.budgetMonths, [
-	{ id: 11, name: 'Essential', color: '#112233', budgetIds: [1, 2] },
-	{ id: 12, name: 'Variable', color: '#223344', budgetIds: [1] },
-]);
-assert.deepEqual(grouped.months[0].amounts, { 11: 3000, untagged: 900 });
-assert.deepEqual(grouped.months[1].amounts, { 11: 10000, 12: 10000 });
-assert.equal(grouped.groups.find((g) => g.id === 'untagged').color, '#000000');
+const grouped = spendingByTag(
+	summary.budgetMonths,
+	[
+		{ id: 11, name: 'Essential', color: '#112233', budgetIds: [1, 2] },
+		{ id: 12, name: 'Variable', color: '#223344', budgetIds: [1] },
+	],
+	summary.categories,
+);
+assert.deepEqual(grouped.months[0].amounts, {
+	'tag:11': 3000,
+	'budget:unbudgeted': 900,
+	'budget:3': 700,
+	'budget:4': 600,
+});
+assert.deepEqual(grouped.months[1].amounts, { 'tag:11': 10000, 'tag:12': 10000 });
+assert.equal(grouped.groups.find((g) => g.id === 'budget:3').name, 'Other');
+assert.equal(grouped.groups.find((g) => g.id === 'budget:4').name, 'Leisure');
+assert.equal(grouped.groups.find((g) => g.id === 'budget:unbudgeted').name, 'No budget');
 assert.equal(summary.budgetMonths[1].expense, 10000, 'tag overlap must not change unique expenses');
-assert.deepEqual(spendingByTag([], []).groups, []);
+assert.deepEqual(spendingByTag([], [], []).groups, []);
+const manyGroups = [
+	{ id: 'unbudgeted' },
+	...Array.from({ length: 150 }, (_, i) => ({ id: `budget:${i}` })),
+];
+const uniqueColors = distinctSpendingColors(manyGroups);
+assert.equal(uniqueColors[0], '#000000');
+assert.equal(new Set(uniqueColors).size, manyGroups.length);
+const repeatedPreferred = distinctSpendingColors([
+	{ id: 'tag:1', color: '#123456' },
+	{ id: 'tag:2', color: '#123456' },
+	{ id: 'budget:unbudgeted', color: '#123456' },
+]);
+assert.equal(repeatedPreferred[0], '#123456');
+assert.equal(repeatedPreferred[2], '#000000');
+assert.equal(new Set(repeatedPreferred).size, 3);
 console.log('Budget tag grouping tests passed');
