@@ -1,6 +1,7 @@
 'use client';
 import { Text } from '@/components/base/text';
 import { type Budget } from '@/lib/budget/budget.model';
+import type { BudgetTag } from '@/lib/budget-tags/budget-tags.model';
 import {
 	ArrowDown01Icon,
 	ArrowDown10Icon,
@@ -36,9 +37,10 @@ type BudgetItemProps = {
 	budget: Budget;
 	index: number;
 	asOf: string;
+	tags: BudgetTag[];
 };
 
-export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
+export default function BudgetItem({ budget, index, asOf, tags }: BudgetItemProps) {
 	const { ref, handleRef } = useSortable({ id: budget.id, index });
 
 	const { data: initialTransactions, isLoading } = useBudgetTransactions(budget.id, asOf);
@@ -101,6 +103,22 @@ export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
 								</div>
 							</div>
 
+							{tags.length > 0 && (
+								<div className="flex flex-wrap gap-1.5" aria-label={`Tags for ${budget.name}`}>
+									{tags.map((tag) => (
+										<span
+											key={tag.id}
+											className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+										>
+											<span
+												className="size-2 rounded-full"
+												style={{ backgroundColor: tag.color }}
+											/>
+											{tag.name}
+										</span>
+									))}
+								</div>
+							)}
 							<BudgetProgress budget={budget} />
 						</div>
 

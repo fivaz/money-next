@@ -12,9 +12,11 @@ import Tooltip from '../Tooltip';
 import { formatMoney } from '@/lib/shared/utils';
 import { getTotalAccumulativeAmount, getTotalAmount } from '@/lib/budget/budget.utils';
 import { useBudgetedSpent } from '@/lib/balance/balance.utils';
+import { useBudgetTags } from '@/lib/budget-tags/budget-tags.client';
 
 export default function BudgetList() {
 	const { updateList, items: budgets } = useBudgetList();
+	const { data: tags = [] } = useBudgetTags();
 
 	const asOf = useAsOf();
 	const budgetedSpent = useBudgetedSpent(asOf);
@@ -71,7 +73,15 @@ export default function BudgetList() {
 			<ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 				<DragDropProvider onDragEnd={handleDragEnd}>
 					{budgets.map((budget, index) => (
-						<BudgetItem index={index} key={budget.id} budget={budget} asOf={asOf} />
+						<BudgetItem
+							index={index}
+							key={budget.id}
+							budget={budget}
+							asOf={asOf}
+							tags={tags.filter((tag) =>
+								budget.tagIds ? budget.tagIds.includes(tag.id) : tag.budgetIds.includes(budget.id),
+							)}
+						/>
 					))}
 				</DragDropProvider>
 			</ul>
