@@ -19,7 +19,9 @@ import clsx from 'clsx';
 import type { Account } from '@/lib/account/account.model';
 import {
 	accountBalanceHistoryKey,
+	combinedBalanceHistoryKey,
 	fetchAccountBalanceHistory,
+	fetchCombinedBalanceHistory,
 } from '@/lib/overview/balance-history';
 import {
 	forecastHistoryStart,
@@ -60,8 +62,12 @@ export default function FundingForecast({
 	asOf: string;
 	timezone: string;
 }) {
-	const [accountId, setAccountId] = useState<number | null>(accounts[0]?.id ?? null);
-	const selected = accounts.find((account) => account.id === accountId) ?? accounts[0];
+	const [accountId, setAccountId] = useState<number | 'all' | null>(accounts[0]?.id ?? null);
+	const accountIds = useMemo(() => accounts.map((account) => account.id), [accounts]);
+	const selected =
+		accountId === 'all' && accounts.length
+			? 'all'
+			: (accounts.find((account) => account.id === accountId)?.id ?? accounts[0]?.id ?? null);
 	const [range, setRange] = useState(12);
 	const historyStart = forecastHistoryStart(asOf);
 	const end = shiftMonths(asOf, range);
@@ -78,24 +84,33 @@ export default function FundingForecast({
 		data: balances,
 		error: balanceError,
 		mutate: retryBalances,
-	} = useSWR(selected ? accountBalanceHistoryKey(selected.id, dates) : null, ([, id, values]) =>
-		fetchAccountBalanceHistory(id, values),
+	} = useSWR(
+		selected === null
+			? null
+			: selected === 'all'
+				? combinedBalanceHistoryKey(accountIds, dates)
+				: accountBalanceHistoryKey(selected, dates),
+		([, scope, values]: readonly [string, number | readonly number[], readonly string[]]) =>
+			typeof scope === 'number'
+				? fetchAccountBalanceHistory(scope, values)
+				: fetchCombinedBalanceHistory(scope, values),
 	);
 	const model = useMemo(
 		() =>
-			selected && transactions && balances
+			selected !== null && transactions && balances
 				? fundingForecast(
 						transactions,
-						selected.id,
+						selected,
 						historyStart,
 						asOf,
 						end,
 						balances[0],
 						balances[1],
 						timezone,
+						selected === 'all' ? accountIds : undefined,
 					)
 				: null,
-		[selected, transactions, balances, historyStart, asOf, end, timezone],
+		[selected, transactions, balances, historyStart, asOf, end, timezone, accountIds],
 	);
 	const graph = useMemo((): ChartData<'line', { x: number; y: number }[]> | null => {
 		if (!model || !balances) return null;
@@ -196,7 +211,7 @@ export default function FundingForecast({
 						Funding forecast
 					</h2>
 					<p className={`mt-1 ${hint}`}>
-						See how existing transactions affect an account over time.
+						See how existing transactions affect the selected balance over time.
 					</p>
 				</div>
 			</div>
@@ -213,9 +228,12 @@ export default function FundingForecast({
 							</span>
 							<Listbox
 								aria-label="Account for funding forecast"
-								value={selected.id}
-								onChange={setAccountId}
+								value={selected}
+								onChange={(value) =>
+									setAccountId(value === 'all' ? 'all' : typeof value === 'number' ? value : null)
+								}
 							>
+								<ListboxOption value="all">All accounts</ListboxOption>
 								{accounts.map((account) => (
 									<ListboxOption key={account.id} value={account.id}>
 										<span className="flex items-center gap-2">
@@ -319,8 +337,8 @@ export default function FundingForecast({
 							<p className="mt-4 text-xs text-slate-500">
 								Based on transactions already in Money through {dateLabel(end)}. The past includes
 								paid transactions; the projection includes future-dated transactions, paid or
-								unpaid. Recurring transactions are counted monthly. Past unpaid transactions are not
-								included.
+								unpaid. Recurring transactions are counted monthly. Transfers between included
+								accounts cancel out. Past unpaid transactions are not included.
 							</p>
 							{!model.historyMatches && (
 								<p className="mt-2 text-xs text-amber-700 dark:text-amber-400">

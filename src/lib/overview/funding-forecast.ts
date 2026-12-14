@@ -32,10 +32,11 @@ export function previousDate(date: string): string {
 /** Account cash flow uses the transaction date, never its budget reference date. */
 export function forecastMovements(
 	transactions: ForecastTransaction[],
-	accountId: number,
+	accountId: number | 'all',
 	from: string,
 	through: string,
 	timezone: string,
+	combinedAccountIds?: readonly number[],
 ): ForecastMovement[] {
 	const formatter = new Intl.DateTimeFormat('en-CA', {
 		timeZone: timezone,
@@ -45,8 +46,10 @@ export function forecastMovements(
 	});
 	const movements: ForecastMovement[] = [];
 	for (const transaction of transactions) {
-		const incoming = transaction.destination?.id === accountId;
-		const outgoing = transaction.account.id === accountId;
+		const inScope = (id: number) =>
+			accountId === 'all' ? (combinedAccountIds?.includes(id) ?? true) : id === accountId;
+		const incoming = transaction.destination ? inScope(transaction.destination.id) : false;
+		const outgoing = inScope(transaction.account.id);
 		if (!incoming && !outgoing) continue;
 		// A same-account transfer has no net effect.
 		const amount = transaction.destination
@@ -85,15 +88,23 @@ export function forecastMovements(
 /** Past uses paid entries, while future uses all scheduled entries exactly once. */
 export function fundingForecast(
 	transactions: ForecastTransaction[],
-	accountId: number,
+	accountId: number | 'all',
 	historyStart: string,
 	asOf: string,
 	end: string,
 	startingBalance: number,
 	currentBalance: number,
 	timezone: string,
+	combinedAccountIds?: readonly number[],
 ) {
-	const events = forecastMovements(transactions, accountId, historyStart, end, timezone);
+	const events = forecastMovements(
+		transactions,
+		accountId,
+		historyStart,
+		end,
+		timezone,
+		combinedAccountIds,
+	);
 	const actual = events.filter((event) => event.date <= asOf && event.transaction.isPaid);
 	const future = events.filter((event) => event.date > asOf);
 	const dailyPoints = (items: ForecastMovement[], opening: number) => {

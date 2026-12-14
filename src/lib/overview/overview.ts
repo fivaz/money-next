@@ -31,6 +31,7 @@ export function summarizeMonths(
 	periods: OverviewPeriod[],
 	timezone: string,
 	accountId?: number,
+	combinedAccountIds?: readonly number[],
 ): { months: OverviewMonth[]; budgetMonths: OverviewMonth[]; categories: BudgetCategory[] } {
 	const categories = new Map<string, string>();
 	const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -42,12 +43,21 @@ export function summarizeMonths(
 	const dates = new Map(
 		transactions.map((transaction) => [transaction, formatter.format(new Date(transaction.date))]),
 	);
+	const combined = combinedAccountIds ? new Set(combinedAccountIds) : undefined;
 	const eligible = transactions.filter((transaction) => {
-		if (accountId === undefined) return !transaction.destination;
-		return transaction.account.id === accountId || transaction.destination?.id === accountId;
+		if (accountId !== undefined)
+			return transaction.account.id === accountId || transaction.destination?.id === accountId;
+		if (!combined) return !transaction.destination;
+		const from = combined.has(transaction.account.id);
+		const to = transaction.destination ? combined.has(transaction.destination.id) : false;
+		return transaction.destination ? from !== to : from;
 	});
 	const amountForAccount = (transaction: OverviewTransaction) => {
-		if (!transaction.destination || accountId === undefined) return transaction.amount;
+		if (!transaction.destination) return transaction.amount;
+		if (accountId === undefined)
+			return combined?.has(transaction.destination.id)
+				? Math.abs(transaction.amount)
+				: -Math.abs(transaction.amount);
 		if (transaction.account.id === accountId && transaction.destination.id === accountId) return 0;
 		return transaction.destination.id === accountId
 			? Math.abs(transaction.amount)

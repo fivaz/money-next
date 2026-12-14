@@ -71,3 +71,36 @@ assert.equal(
 );
 assert.equal(shiftMonths('2028-01-31', 1), '2028-02-29');
 console.log('Funding forecast transaction calculations passed.');
+
+const all = fundingForecast(
+	items,
+	'all',
+	'2026-10-01',
+	'2026-12-13',
+	'2027-06-13',
+	100000,
+	95000,
+	'Europe/Zurich',
+	[1, 2, 4],
+);
+assert.equal(all.historyMatches, true);
+assert.equal(all.incoming, 9000);
+assert.equal(all.outgoing, 30000);
+assert.equal(all.projected.balance, 74000);
+assert.deepEqual(
+	all.future.map((event) => event.transaction.id),
+	[4, 6],
+);
+const allWithExternal = forecastMovements(
+	[tx(20, -5000, '2027-02-01', 8, 4), tx(21, -7000, '2027-02-02', 4, 8)],
+	'all',
+	'2027-01-01',
+	'2027-03-01',
+	'UTC',
+	[4],
+);
+assert.deepEqual(
+	allWithExternal.map((event) => event.amount),
+	[5000, -7000],
+);
+console.log('Combined forecast excludes internal transfers and preserves external movements.');

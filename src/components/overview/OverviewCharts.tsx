@@ -6,7 +6,9 @@ import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import {
 	accountBalanceHistoryKey,
+	combinedBalanceHistoryKey,
 	fetchAccountBalanceHistory,
+	fetchCombinedBalanceHistory,
 } from '@/lib/overview/balance-history';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import {
@@ -58,6 +60,7 @@ const palette = [
 	'#4f46e5',
 	'#0f766e',
 ];
+type AccountSelection = number | 'all' | null;
 const currency = formatChf;
 const monthLabel = (month: string) =>
 	new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
@@ -80,12 +83,17 @@ export default function OverviewCharts({
 	const asOf = useAsOf();
 	const totalBalance = useActualBalance(asOf);
 	const [range, setRange] = useState<(typeof ranges)[number]>(6);
-	const [trendAccount, setTrendAccount] = useState<number | null>(accounts[0]?.id ?? null);
-	const [balanceAccount, setBalanceAccount] = useState<number | null>(accounts[0]?.id ?? null);
-	const [budgetAccount, setBudgetAccount] = useState<number | null>(accounts[0]?.id ?? null);
-	const [pieAccount, setPieAccount] = useState<number | null>(accounts[0]?.id ?? null);
-	const resolveAccount = (selected: number | null) =>
-		accounts.some((account) => account.id === selected) ? selected : (accounts[0]?.id ?? null);
+	const [trendAccount, setTrendAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
+	const [balanceAccount, setBalanceAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
+	const [budgetAccount, setBudgetAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
+	const [pieAccount, setPieAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
+	const accountIds = useMemo(() => accounts.map((account) => account.id), [accounts]);
+	const resolveAccount = (selected: AccountSelection): AccountSelection =>
+		selected === 'all' && accounts.length
+			? 'all'
+			: accounts.some((account) => account.id === selected)
+				? selected
+				: (accounts[0]?.id ?? null);
 	const selectedTrend = resolveAccount(trendAccount);
 	const selectedBalance = resolveAccount(balanceAccount);
 	const selectedBudget = resolveAccount(budgetAccount);
@@ -96,9 +104,10 @@ export default function OverviewCharts({
 				selectedTrend === null ? [] : transactions,
 				periods,
 				timezone,
-				selectedTrend ?? undefined,
+				typeof selectedTrend === 'number' ? selectedTrend : undefined,
+				selectedTrend === 'all' ? accountIds : undefined,
 			),
-		[transactions, periods, timezone, selectedTrend],
+		[transactions, periods, timezone, selectedTrend, accountIds],
 	);
 	const budget = useMemo(
 		() =>
@@ -106,9 +115,10 @@ export default function OverviewCharts({
 				selectedBudget === null ? [] : transactions,
 				periods,
 				timezone,
-				selectedBudget ?? undefined,
+				typeof selectedBudget === 'number' ? selectedBudget : undefined,
+				selectedBudget === 'all' ? accountIds : undefined,
 			),
-		[transactions, periods, timezone, selectedBudget],
+		[transactions, periods, timezone, selectedBudget, accountIds],
 	);
 	const pie = useMemo(
 		() =>
@@ -116,9 +126,10 @@ export default function OverviewCharts({
 				selectedPie === null ? [] : transactions,
 				periods,
 				timezone,
-				selectedPie ?? undefined,
+				typeof selectedPie === 'number' ? selectedPie : undefined,
+				selectedPie === 'all' ? accountIds : undefined,
 			),
-		[transactions, periods, timezone, selectedPie],
+		[transactions, periods, timezone, selectedPie, accountIds],
 	);
 	const visible = trend.months.slice(-range);
 	const visiblePeriods = periods.slice(-range);
@@ -130,11 +141,19 @@ export default function OverviewCharts({
 	} = useSWR(
 		selectedBalance === null
 			? null
-			: accountBalanceHistoryKey(
-					selectedBalance,
-					visiblePeriods.map((period) => period.cutoff),
-				),
-		([, accountId, dates]) => fetchAccountBalanceHistory(accountId, dates),
+			: selectedBalance === 'all'
+				? combinedBalanceHistoryKey(
+						accountIds,
+						visiblePeriods.map((period) => period.cutoff),
+					)
+				: accountBalanceHistoryKey(
+						selectedBalance,
+						visiblePeriods.map((period) => period.cutoff),
+					),
+		([, scope, dates]: readonly [string, number | readonly number[], readonly string[]]) =>
+			typeof scope === 'number'
+				? fetchAccountBalanceHistory(scope, dates)
+				: fetchCombinedBalanceHistory(scope, dates),
 	);
 	const visibleBudgets = budget.budgetMonths.slice(-range);
 	const labels = visible.map((item) => monthLabel(item.month));
@@ -600,8 +619,9 @@ export default function OverviewCharts({
 			<p className="order-6 text-xs leading-relaxed text-gray-500 lg:col-span-5 dark:text-gray-400">
 				The cash-flow chart includes paid and unpaid transactions through the selected date. Account
 				balances use paid transactions through each date. Budget charts use paid transactions and
-				cover complete months, as on the Budgets page. Transfers count as income or expenses for the
-				selected account; recurring transactions are counted in each applicable month.
+				cover complete months, as on the Budgets page. Transfers count as income or expenses for a
+				single selected account; transfers between included accounts are excluded when viewing all
+				accounts. Recurring transactions are counted in each applicable month.
 			</p>
 		</div>
 	);
@@ -615,8 +635,8 @@ function AccountSelector({
 }: {
 	label: string;
 	accounts: Account[];
-	value: number | null;
-	onChange: (value: number | null) => void;
+	value: AccountSelection;
+	onChange: (value: AccountSelection) => void;
 }) {
 	return (
 		<div className="mb-4 sm:float-right sm:mb-0 sm:ml-4 sm:w-52">
@@ -630,6 +650,9 @@ function AccountSelector({
 				disabled={!accounts.length}
 				placeholder="No accounts"
 			>
+				<ListboxOption value="all" className="flex gap-2">
+					<span className="truncate">All accounts</span>
+				</ListboxOption>
 				{accounts.map((account) => (
 					<ListboxOption key={account.id} value={account.id} className="flex gap-2">
 						<IconView name={account.icon} className="size-4 shrink-0" aria-hidden="true" />

@@ -5,7 +5,10 @@ import {
 	incomeBreakdown,
 	incomeBreakdownForMonth,
 } from '../src/lib/overview/overview.ts';
-import { fetchAccountBalanceHistory } from '../src/lib/overview/balance-history.ts';
+import {
+	fetchAccountBalanceHistory,
+	fetchCombinedBalanceHistory,
+} from '../src/lib/overview/balance-history.ts';
 
 const periods = overviewMonths('2024-03-08', 3);
 assert.deepEqual(periods, [
@@ -173,3 +176,55 @@ await assert.rejects(
 	fetchAccountBalanceHistory(7, ['2024-02-29'], async () => ({ ok: true, json: async () => null })),
 );
 console.log('PASS single-month income breakdown and historical balance requests');
+
+// All-account charts count external movements but ignore transfers between included accounts.
+const allInput = [
+	transaction({ amount: 10000, date: '2024-03-02T12:00:00Z' }),
+	transaction({ amount: -3000, date: '2024-03-03T12:00:00Z', budget, referenceDate: '2024-03-03' }),
+	transaction({ amount: -7000, date: '2024-03-04T12:00:00Z', destination: { id: 2 } }),
+	transaction({
+		amount: -2000,
+		date: '2024-03-05T12:00:00Z',
+		account: { id: 3 },
+		destination: { id: 1 },
+	}),
+	transaction({
+		amount: -1000,
+		date: '2024-03-06T12:00:00Z',
+		account: { id: 2 },
+		destination: { id: 3 },
+	}),
+	transaction({ amount: -9000, date: '2024-03-06T12:00:00Z', account: { id: 3 } }),
+];
+const aggregate = summarizeMonths(
+	allInput,
+	overviewMonths('2024-03-31', 1),
+	'UTC',
+	undefined,
+	[1, 2],
+);
+assert.deepEqual(
+	{
+		income: aggregate.months[0].income,
+		expense: aggregate.months[0].expense,
+		delta: aggregate.months[0].delta,
+	},
+	{ income: 12000, expense: 4000, delta: 8000 },
+);
+assert.deepEqual(aggregate.budgetMonths[0].budgets, { 12: 3000, unbudgeted: 1000 });
+const aggregateFetch = async (url) => {
+	const parsed = new URL(url, 'http://localhost');
+	const id = Number(parsed.pathname.split('/')[3]);
+	const day = parsed.searchParams.get('asOf') === '2024-01-31' ? 1 : 2;
+	await Promise.resolve();
+	return { ok: true, json: async () => id * 100 + day };
+};
+assert.deepEqual(
+	await fetchCombinedBalanceHistory([1, 2, 3], ['2024-01-31', '2024-02-29'], aggregateFetch),
+	[603, 606],
+);
+assert.deepEqual(await fetchCombinedBalanceHistory([], ['2024-01-31'], aggregateFetch), [0]);
+await assert.rejects(
+	fetchCombinedBalanceHistory([1, 2], ['2024-01-31'], async () => ({ ok: false })),
+);
+console.log('PASS combined accounts, internal transfers and summed balances');
