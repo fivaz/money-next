@@ -28,11 +28,13 @@ import {
 import clsx from 'clsx';
 import {
 	incomeBreakdownForMonth,
+	spendingByTag,
 	summarizeMonths,
 	type OverviewPeriod,
 	type OverviewTransaction,
 } from '@/lib/overview/overview';
 import type { Account } from '@/lib/account/account.model';
+import type { BudgetTag } from '@/lib/budget-tags/budget-tags.model';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
 import IconView from '@/components/icon-picker/IconView';
 import { useActualBalance } from '@/lib/balance/balance.utils';
@@ -74,11 +76,13 @@ const card =
 
 export default function OverviewCharts({
 	accounts,
+	tags,
 	transactions,
 	periods,
 	timezone,
 }: {
 	accounts: Account[];
+	tags: BudgetTag[];
 	transactions: OverviewTransaction[];
 	periods: OverviewPeriod[];
 	timezone: string;
@@ -88,9 +92,11 @@ export default function OverviewCharts({
 	const [trendRange, setTrendRange] = useState<ChartRange>(6);
 	const [balanceRange, setBalanceRange] = useState<ChartRange>(6);
 	const [budgetRange, setBudgetRange] = useState<ChartRange>(6);
+	const [tagRange, setTagRange] = useState<ChartRange>(6);
 	const [trendAccount, setTrendAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [balanceAccount, setBalanceAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [budgetAccount, setBudgetAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
+	const [tagAccount, setTagAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [pieAccount, setPieAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const accountIds = useMemo(() => accounts.map((account) => account.id), [accounts]);
 	const resolveAccount = (selected: AccountSelection): AccountSelection =>
@@ -102,6 +108,7 @@ export default function OverviewCharts({
 	const selectedTrend = resolveAccount(trendAccount);
 	const selectedBalance = resolveAccount(balanceAccount);
 	const selectedBudget = resolveAccount(budgetAccount);
+	const selectedTag = resolveAccount(tagAccount);
 	const selectedPie = resolveAccount(pieAccount);
 	const trend = useMemo(
 		() =>
@@ -124,6 +131,21 @@ export default function OverviewCharts({
 				selectedBudget === 'all' ? accountIds : undefined,
 			),
 		[transactions, periods, timezone, selectedBudget, accountIds],
+	);
+	const tagSummary = useMemo(
+		() =>
+			summarizeMonths(
+				selectedTag === null ? [] : transactions,
+				periods,
+				timezone,
+				typeof selectedTag === 'number' ? selectedTag : undefined,
+				selectedTag === 'all' ? accountIds : undefined,
+			),
+		[transactions, periods, timezone, selectedTag, accountIds],
+	);
+	const tagSpending = useMemo(
+		() => spendingByTag(tagSummary.budgetMonths.slice(-tagRange), tags),
+		[tagSummary, tagRange, tags],
 	);
 	const pie = useMemo(
 		() =>
@@ -269,6 +291,15 @@ export default function OverviewCharts({
 						],
 			borderColor: category.id === 'unbudgeted' ? '#94a3b8' : 'transparent',
 			borderWidth: category.id === 'unbudgeted' ? 1 : 0,
+			borderRadius: 3,
+		})),
+	};
+	const tagData = {
+		labels: tagSpending.months.map((month) => monthLabel(month.month)),
+		datasets: tagSpending.groups.map((group) => ({
+			label: group.name,
+			data: tagSpending.months.map((month) => month.amounts[group.id] || 0),
+			backgroundColor: group.color,
 			borderRadius: 3,
 		})),
 	};
@@ -514,6 +545,46 @@ export default function OverviewCharts({
 							data={budgetData}
 							options={spendingOptions}
 							aria-label="Monthly expenses by budget"
+							role="img"
+						/>
+					</div>
+				) : (
+					<p className="py-16 text-center text-sm text-gray-500">No expenses in this period.</p>
+				)}
+			</section>
+			<section
+				className={clsx(card, 'order-4 lg:col-span-5')}
+				aria-labelledby="overview-tags-title"
+			>
+				<AccountSelector
+					label="Account for spending by tag"
+					accounts={accounts}
+					value={selectedTag}
+					onChange={setTagAccount}
+				/>
+				<h2
+					id="overview-tags-title"
+					className="text-lg font-semibold text-gray-900 dark:text-white"
+				>
+					Spending by tag
+				</h2>
+				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+					Paid budget spending grouped by tag, using reference dates. A budget can have multiple
+					tags, so totals may overlap. Untagged includes expenses without a budget. Current tags
+					apply to all shown months.
+				</p>
+				<ChartRangeControl
+					label="Spending by tag time range"
+					value={tagRange}
+					onChange={setTagRange}
+				/>
+				{tagSpending.groups.length ? (
+					<div className="mt-4 h-80 sm:h-96">
+						<Bar
+							key={tagRange}
+							data={tagData}
+							options={spendingOptions}
+							aria-label="Monthly expenses by tag"
 							role="img"
 						/>
 					</div>

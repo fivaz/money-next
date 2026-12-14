@@ -184,3 +184,26 @@ export function incomeBreakdownForMonth(
 			.map((category) => ({ ...category, amount: selected!.budgets[category.id] })),
 	);
 }
+
+/** A budget may belong to multiple tags; unassigned and unbudgeted spending appears once under Untagged. */
+export function spendingByTag(
+	months: OverviewMonth[],
+	tags: { id: number; name: string; color: string; budgetIds: number[] }[],
+) {
+	const groups = tags.map((tag) => ({ id: String(tag.id), name: tag.name, color: tag.color }));
+	const grouped = months.map((month) => {
+		const amounts: Record<string, number> = {};
+		for (const [budgetId, amount] of Object.entries(month.budgets)) {
+			const matches = tags.filter((tag) => tag.budgetIds.includes(Number(budgetId)));
+			if (!matches.length) amounts.untagged = (amounts.untagged || 0) + amount;
+			for (const tag of matches) amounts[String(tag.id)] = (amounts[String(tag.id)] || 0) + amount;
+		}
+		return { month: month.month, amounts };
+	});
+	if (grouped.some((month) => month.amounts.untagged))
+		groups.push({ id: 'untagged', name: 'Untagged', color: '#000000' });
+	return {
+		groups: groups.filter((group) => grouped.some((month) => month.amounts[group.id])),
+		months: grouped,
+	};
+}

@@ -9,6 +9,7 @@ import { fetchAPI } from '@/lib/shared/api.utils.actions';
 import { COOKIE } from '@/lib/const';
 import { overviewMonths, type OverviewTransaction } from '@/lib/overview/overview';
 import { getAccounts } from '@/lib/account/account.actions';
+import { getBudgetTags } from '@/lib/budget-tags/budget-tags.actions';
 
 type Props = { searchParams: Promise<{ asOf?: string }> };
 
@@ -28,10 +29,11 @@ export default async function OverviewPage({ searchParams }: Props) {
 		periods = overviewMonths(today);
 	}
 	const selectedDate = periods[periods.length - 1].cutoff;
-	const [accounts, rawTransactions, budgets]: [
+	const [accounts, rawTransactions, budgets, tags]: [
 		Awaited<ReturnType<typeof getAccounts>>,
 		(OverviewTransaction & Transaction)[],
 		Awaited<ReturnType<typeof getCurrentMonthBudgetsWithDetails>>,
+		Awaited<ReturnType<typeof getBudgetTags>>,
 	] = await Promise.all([
 		getAccounts(),
 		fetchAPI(
@@ -39,6 +41,7 @@ export default async function OverviewPage({ searchParams }: Props) {
 			{ cache: 'no-store' },
 		),
 		getCurrentMonthBudgetsWithDetails(selectedDate),
+		getBudgetTags(),
 	]);
 	const transactions = rawTransactions.map(
 		({
@@ -78,6 +81,7 @@ export default async function OverviewPage({ searchParams }: Props) {
 			/>
 			<OverviewCharts
 				accounts={accounts}
+				tags={tags}
 				transactions={transactions}
 				periods={periods}
 				timezone={timezone}

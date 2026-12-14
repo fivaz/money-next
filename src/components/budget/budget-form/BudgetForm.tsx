@@ -22,6 +22,8 @@ import { mutateBudgets } from '@/lib/budget/budget.utils-api';
 import { useAsOf } from '@/lib/shared/date.utils.client';
 import { useMutationFeedback } from '@/components/MutationFeedback/MutationFeedback';
 import { temporaryId } from '@/lib/shared/temporary-id';
+import { useBudgetTags, refreshBudgetTags } from '@/lib/budget-tags/budget-tags.client';
+import { Listbox, ListboxOption } from '@/components/base/listbox';
 
 type BudgetFormProps = {
 	budget?: Budget;
@@ -33,6 +35,12 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 	const formRef = useRef<HTMLFormElement>(null);
 	const { items, addItem, editItem, replaceItem, deleteItem, updateItems } = useBudgetList();
 	const reportFailure = useMutationFeedback();
+	const { data: tags, error: tagsError } = useBudgetTags();
+	const [chosenTagIds, setChosenTagIds] = useState<number[] | null>(null);
+	const selectedTagIds =
+		chosenTagIds ??
+		tags?.filter((tag) => tag.budgetIds.includes(budget?.id ?? 0)).map((tag) => tag.id) ??
+		[];
 
 	const asOf = useAsOf();
 	const initialMonth = asOf.slice(0, 7);
@@ -64,6 +72,7 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 		e.preventDefault();
 		const newBudget = {
 			...buildBudget(new FormData(e.currentTarget)),
+			...(tags && !tagsError ? { tagIds: selectedTagIds } : {}),
 			baseAmount,
 			monthlyAmounts,
 			amount: monthlyBudgetAmount(baseAmount, monthlyAmounts, initialMonth),
@@ -89,6 +98,7 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 				else if (budget?.id)
 					updateItems((current) => current.map((item) => (item === optimistic ? saved : item)));
 				mutateBudgets(asOf);
+				void refreshBudgetTags();
 			})
 			.catch(() => {
 				if (budget?.id && previous)
@@ -224,6 +234,69 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 				</div>
 
 				<IconPicker name="icon" defaultValue={budget?.icon} />
+
+				<section
+					className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700"
+					aria-label="Budget tags"
+				>
+					<p className="text-sm font-medium text-zinc-950 dark:text-white">
+						Tags <span className="font-normal text-slate-500">(optional)</span>
+					</p>
+					<p className="text-xs text-slate-500 dark:text-slate-400">
+						Group this budget in Overview. Manage tags from the Budgets page.
+					</p>
+					<div className="flex flex-wrap gap-2">
+						{!tagsError &&
+							tags
+								?.filter((tag) => selectedTagIds.includes(tag.id))
+								.map((tag) => (
+									<button
+										key={tag.id}
+										type="button"
+										onClick={() => setChosenTagIds(selectedTagIds.filter((id) => id !== tag.id))}
+										aria-label={`Remove ${tag.name} tag`}
+										className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold dark:border-slate-600"
+									>
+										<span className="size-2 rounded-full" style={{ backgroundColor: tag.color }} />
+										{tag.name}
+										<XIcon className="size-3" />
+									</button>
+								))}
+					</div>
+					{tagsError ? (
+						<p role="alert" className="text-sm text-red-600">
+							Could not load tags. Existing assignments will be preserved.
+						</p>
+					) : !tags ? (
+						<p className="text-sm text-slate-500">Loading tags…</p>
+					) : tags.length === 0 ? (
+						<p className="text-sm text-slate-500">
+							No tags yet. Create one with Manage tags on the Budgets page.
+						</p>
+					) : (
+						<Listbox
+							aria-label="Add a budget tag"
+							value={null}
+							onChange={(id: number | null) => {
+								if (id !== null) setChosenTagIds([...selectedTagIds, id]);
+							}}
+							placeholder="Add a tag"
+							disabled={tags.every((tag) => selectedTagIds.includes(tag.id))}
+						>
+							{tags
+								.filter((tag) => !selectedTagIds.includes(tag.id))
+								.map((tag) => (
+									<ListboxOption key={tag.id} value={tag.id}>
+										<span
+											className="inline-block size-2 rounded-full"
+											style={{ backgroundColor: tag.color }}
+										/>{' '}
+										{tag.name}
+									</ListboxOption>
+								))}
+						</Listbox>
+					)}
+				</section>
 
 				<DialogActions>
 					<div>

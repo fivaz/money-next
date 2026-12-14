@@ -2,6 +2,7 @@ import { getCurrentMonthBudgetsWithDetails } from '@/lib/budget/budget.actions';
 import BudgetList from '@/components/budget/BudgetList';
 import PageHeader from '@/components/PageHeader';
 import BudgetFormButton from '@/components/budget/budget-form/BudgetFormButton';
+import ManageTagsButton from '@/components/budget/tags/ManageTagsButton';
 import PageHeaderCreateContent, {
 	headerActionSize,
 	headerPrimaryClass,
@@ -30,9 +31,12 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
 					title="Budgets"
 					description="Keep track of your spending, one budget at a time."
 					actions={
-						<BudgetFormButton className={headerPrimaryClass} size={headerActionSize}>
-							<PageHeaderCreateContent kind="budget" />
-						</BudgetFormButton>
+						<>
+							<ManageTagsButton />
+							<BudgetFormButton className={headerPrimaryClass} size={headerActionSize}>
+								<PageHeaderCreateContent kind="budget" />
+							</BudgetFormButton>
+						</>
 					}
 				/>
 				<Suspense fallback={<BudgetListSkeleton />}>

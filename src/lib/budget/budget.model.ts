@@ -3,6 +3,7 @@ import { validateSchema } from '@/lib/shared/shared.model';
 
 export const BudgetSchema = z.object({
 	id: z.number().int(),
+	tagIds: z.array(z.number().int()).optional(),
 	name: z.string(),
 	amount: z.number(),
 	baseAmount: z.number().optional(),
