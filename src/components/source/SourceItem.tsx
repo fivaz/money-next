@@ -1,4 +1,6 @@
 'use client';
+
+import { formatChf } from '@/lib/shared/utils';
 import { type Source } from '@/lib/source/source.model';
 import { PencilIcon } from 'lucide-react';
 import SourceFormButton from '@/components/source/source-form/SourceFormButton';
@@ -11,9 +13,7 @@ type SourceItemProps = { source: Source; index: number };
 
 export default function SourceItem({ source, index }: SourceItemProps) {
 	const { ref, handleRef } = useSortable({ id: source.id, index });
-	const amount = new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(
-		source.balance / 100,
-	);
+	const amount = formatChf(source.balance);
 	return (
 		<li
 			ref={ref}

@@ -1,5 +1,7 @@
 'use client';
 
+import { formatChf } from '@/lib/shared/utils';
+
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import {
@@ -56,8 +58,7 @@ const palette = [
 	'#4f46e5',
 	'#0f766e',
 ];
-const currency = (rappen: number) =>
-	new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(rappen / 100);
+const currency = formatChf;
 const monthLabel = (month: string) =>
 	new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
 		new Date(`${month}-01T00:00:00Z`),

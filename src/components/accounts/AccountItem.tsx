@@ -1,4 +1,5 @@
 'use client';
+import { formatChf } from '@/lib/shared/utils';
 import { Text } from '@/components/base/text';
 import { type Account } from '@/lib/account/account.model';
 import {
@@ -79,10 +80,7 @@ export default function AccountItem({ account, index, asOf }: AccountItemProps) 
 								<div className="flex shrink-0 items-center justify-between gap-2 md:justify-start">
 									<div className="text-right">
 										<span className="block text-sm font-bold text-[#202c3a] tabular-nums dark:text-[#eef2f7]">
-											{new Intl.NumberFormat('de-CH', {
-												style: 'currency',
-												currency: 'CHF',
-											}).format(balance / 100)}
+											{formatChf(balance)}
 										</span>
 										<span className="text-[11px] text-[#758292] dark:text-slate-400">Balance</span>
 									</div>

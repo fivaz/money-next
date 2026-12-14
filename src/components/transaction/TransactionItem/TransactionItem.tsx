@@ -1,5 +1,7 @@
 'use client';
 
+import { formatChf } from '@/lib/shared/utils';
+
 import { Transaction } from '@/lib/transaction/transaction.model';
 import { ArrowLeftRightIcon, CalendarFoldIcon, PencilIcon } from 'lucide-react';
 import TransactionFormButton from '@/components/transaction/transaction-form/TransactionFormButton';
@@ -16,8 +18,7 @@ type TransactionItemProps = {
 	part?: NonNullable<Transaction['allocations']>[number];
 };
 
-const currency = (amount: number) =>
-	new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(amount / 100);
+const currency = formatChf;
 
 export default function TransactionItem({
 	transaction,

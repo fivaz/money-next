@@ -1,10 +1,11 @@
 'use client';
 
+import { formatChf } from '@/lib/shared/utils';
+
 import { useActualBalance, useExpectedBalance } from '@/lib/balance/balance.utils';
 import { useAsOf } from '@/lib/shared/date.utils.client';
 
-const currency = (amount: number) =>
-	new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(amount / 100);
+const currency = formatChf;
 
 export default function SourceSummary() {
 	const asOf = useAsOf();

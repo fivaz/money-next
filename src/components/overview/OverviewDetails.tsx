@@ -1,11 +1,11 @@
+import { formatChf } from '@/lib/shared/utils';
 import Link from 'next/link';
 import IconView from '@/components/icon-picker/IconView';
 import type { Budget } from '@/lib/budget/budget.model';
 import type { Transaction } from '@/lib/transaction/transaction.model';
 import { sumTransactions } from '@/lib/transaction/transaction.utils';
 
-const currency = (amount: number) =>
-	new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(amount / 100);
+const currency = formatChf;
 const card =
 	'rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]';
 

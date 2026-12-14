@@ -1,5 +1,7 @@
 'use client';
 
+import { formatChf } from '@/lib/shared/utils';
+
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { Line } from 'react-chartjs-2';
@@ -30,8 +32,7 @@ import { Listbox, ListboxOption } from '@/components/base/listbox';
 import IconView from '@/components/icon-picker/IconView';
 
 ChartJS.register(LinearScale, LineElement, PointElement, Tooltip, Legend);
-const money = (n: number) =>
-	`${n < 0 ? '− ' : ''}${new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(Math.abs(n) / 100)}`;
+const money = (n: number) => `${n < 0 ? '− ' : ''}${formatChf(Math.abs(n))}`;
 const dateLabel = (s: string) =>
 	new Intl.DateTimeFormat('en', {
 		day: 'numeric',

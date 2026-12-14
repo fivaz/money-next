@@ -1,3 +1,4 @@
+import { formatChf } from '@/lib/shared/utils';
 import clsx from 'clsx';
 import { getAmount, getBudgetAmount } from '@/lib/transaction/transaction.utils';
 import { Transaction } from '@/lib/transaction/transaction.model';
@@ -25,9 +26,7 @@ export default function TransactionItemAmount({
 			: getAmount(transaction, accountId));
 	const asOf = useAsOf();
 	const isFuture = startOfDay(new Date(transaction.date)) > parseISODate(asOf);
-	const formatted = new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(
-		Math.abs(amount) / 100,
-	);
+	const formatted = formatChf(Math.abs(amount));
 	return (
 		<span
 			className={clsx(
