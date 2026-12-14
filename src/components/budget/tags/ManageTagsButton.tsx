@@ -164,8 +164,9 @@ export default function ManageTagsButton() {
 					<label htmlFor="tag-name" className="text-sm font-semibold">
 						{editing ? 'Edit tag' : 'New tag'}
 					</label>
-					<div className="flex gap-2">
+					<div className="flex items-start gap-2">
 						<Input
+							className="min-w-0 flex-1"
 							id="tag-name"
 							value={name}
 							maxLength={80}
@@ -173,7 +174,12 @@ export default function ManageTagsButton() {
 							placeholder="e.g. Essentials"
 							disabled={busy}
 						/>
-						<Button type="submit" color="primary" disabled={busy || !!loadError || !tags}>
+						<Button
+							type="submit"
+							color="primary"
+							className="h-11 shrink-0 sm:h-9"
+							disabled={busy || !!loadError || !tags}
+						>
 							{editing ? 'Update' : 'Add tag'}
 						</Button>
 					</div>
