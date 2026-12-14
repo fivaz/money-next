@@ -63,6 +63,7 @@ const palette = [
 	'#0f766e',
 ];
 type AccountSelection = number | 'all' | null;
+type ChartRange = (typeof ranges)[number];
 const currency = formatChf;
 const monthLabel = (month: string) =>
 	new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
@@ -84,7 +85,9 @@ export default function OverviewCharts({
 }) {
 	const asOf = useAsOf();
 	const totalBalance = useActualBalance(asOf);
-	const [range, setRange] = useState<(typeof ranges)[number]>(6);
+	const [trendRange, setTrendRange] = useState<ChartRange>(6);
+	const [balanceRange, setBalanceRange] = useState<ChartRange>(6);
+	const [budgetRange, setBudgetRange] = useState<ChartRange>(6);
 	const [trendAccount, setTrendAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [balanceAccount, setBalanceAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
 	const [budgetAccount, setBudgetAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
@@ -133,8 +136,8 @@ export default function OverviewCharts({
 			),
 		[transactions, periods, timezone, selectedPie, accountIds],
 	);
-	const visible = trend.months.slice(-range);
-	const visiblePeriods = periods.slice(-range);
+	const visible = trend.months.slice(-trendRange);
+	const visiblePeriods = periods.slice(-balanceRange);
 	const {
 		data: balances,
 		error: balanceError,
@@ -157,8 +160,10 @@ export default function OverviewCharts({
 				? fetchAccountBalanceHistory(scope, dates)
 				: fetchCombinedBalanceHistory(scope, dates),
 	);
-	const visibleBudgets = budget.budgetMonths.slice(-range);
-	const labels = visible.map((item) => monthLabel(item.month));
+	const visibleBudgets = budget.budgetMonths.slice(-budgetRange);
+	const trendLabels = visible.map((item) => monthLabel(item.month));
+	const balanceLabels = visiblePeriods.map((period) => monthLabel(period.month));
+	const budgetLabels = visibleBudgets.map((month) => monthLabel(month.month));
 	const totals = visible.reduce(
 		(acc, month) => ({
 			income: acc.income + month.income,
@@ -210,7 +215,7 @@ export default function OverviewCharts({
 		},
 	};
 	const trendData = {
-		labels,
+		labels: trendLabels,
 		datasets: [
 			{
 				label: 'Income',
@@ -239,11 +244,11 @@ export default function OverviewCharts({
 		],
 	};
 	const balanceData = {
-		labels,
+		labels: balanceLabels,
 		datasets: [
 			{
 				label: 'Account balance',
-				data: balances ?? visible.map(() => null),
+				data: balances ?? visiblePeriods.map(() => null),
 				borderColor: '#6366f1',
 				backgroundColor: '#6366f1',
 				tension: 0,
@@ -252,7 +257,7 @@ export default function OverviewCharts({
 		],
 	};
 	const budgetData = {
-		labels,
+		labels: budgetLabels,
 		datasets: usedCategories.map((category) => ({
 			label: category.name,
 			data: visibleBudgets.map((month) => month.budgets[category.id] || 0),
@@ -320,39 +325,9 @@ export default function OverviewCharts({
 
 	return (
 		<div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-			<div className="order-0 flex flex-wrap items-center justify-between gap-3 lg:col-span-5">
-				<div>
-					<p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Time range</p>
-					<p className="text-xs text-gray-500 dark:text-gray-400">
-						Cash flow, account balance and spending by budget, ending on the selected date
-					</p>
-				</div>
-				<div
-					role="group"
-					aria-label="Overview time range"
-					className="flex rounded-xl bg-gray-200/70 p-1 dark:bg-gray-800"
-				>
-					{ranges.map((value) => (
-						<button
-							type="button"
-							key={value}
-							aria-pressed={range === value}
-							onClick={() => setRange(value)}
-							className={clsx(
-								'min-w-12 rounded-lg px-3 py-2 text-sm font-semibold transition',
-								range === value
-									? 'bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-white'
-									: 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
-							)}
-						>
-							{value}M
-						</button>
-					))}
-				</div>
-			</div>
 			<p className="order-0 text-sm text-gray-500 lg:col-span-5 dark:text-gray-400">
-				Total balance covers all accounts. Income, expenses and delta use the account selected in
-				the chart.
+				Total balance covers all accounts. Income, expenses and delta follow the account and time
+				range selected in the cash-flow chart.
 			</p>
 			<div className="order-0 grid gap-3 sm:grid-cols-2 lg:col-span-5 xl:grid-cols-4">
 				{[
@@ -399,9 +374,15 @@ export default function OverviewCharts({
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
 					Delta is income minus expenses.
 				</p>
+				<ChartRangeControl
+					label="Income, expenses and delta time range"
+					value={trendRange}
+					onChange={setTrendRange}
+				/>
 				{selectedTrend !== null ? (
 					<div className="mt-4 h-72 sm:h-80">
 						<Line
+							key={trendRange}
 							data={trendData}
 							options={commonOptions}
 							aria-label="Income, expenses and delta by month"
@@ -433,6 +414,11 @@ export default function OverviewCharts({
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
 					Paid balance at the end of each month, and on the selected date for the latest month.
 				</p>
+				<ChartRangeControl
+					label="Account balance time range"
+					value={balanceRange}
+					onChange={setBalanceRange}
+				/>
 				{selectedBalance !== null && balanceLoading ? (
 					<div role="status" aria-label="Loading account balance history">
 						<ChartPlaceholder className="h-72 sm:h-80" />
@@ -440,6 +426,7 @@ export default function OverviewCharts({
 				) : selectedBalance !== null ? (
 					<div className="mt-4 h-72 sm:h-80">
 						<Line
+							key={balanceRange}
 							data={balanceData}
 							options={commonOptions}
 							aria-label="Account balance by month"
@@ -481,7 +468,7 @@ export default function OverviewCharts({
 								</tr>
 							</thead>
 							<tbody>
-								{visible.map((month, index) => (
+								{visiblePeriods.map((month, index) => (
 									<tr key={month.month} className="border-t border-gray-100 dark:border-gray-700">
 										<th scope="row" className="py-2 font-medium">
 											{monthLabel(month.month)}
@@ -515,9 +502,15 @@ export default function OverviewCharts({
 					Paid expenses grouped by budget, net of refunds and using reference dates when available.
 					Includes transactions without a budget.
 				</p>
+				<ChartRangeControl
+					label="Spending by budget time range"
+					value={budgetRange}
+					onChange={setBudgetRange}
+				/>
 				{usedCategories.length ? (
 					<div className="mt-4 h-80 sm:h-96">
 						<Bar
+							key={budgetRange}
 							data={budgetData}
 							options={spendingOptions}
 							aria-label="Monthly expenses by budget"
@@ -629,6 +622,44 @@ export default function OverviewCharts({
 				single selected account; transfers between included accounts are excluded when viewing all
 				accounts. Recurring transactions are counted in each applicable month.
 			</p>
+		</div>
+	);
+}
+
+function ChartRangeControl({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: ChartRange;
+	onChange: (range: ChartRange) => void;
+}) {
+	return (
+		<div className="clear-both mt-4 flex items-center gap-3">
+			<span className="text-xs font-medium text-gray-500 dark:text-gray-400">Time range</span>
+			<div
+				role="group"
+				aria-label={label}
+				className="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800"
+			>
+				{ranges.map((months) => (
+					<button
+						key={months}
+						type="button"
+						aria-pressed={value === months}
+						onClick={() => onChange(months)}
+						className={clsx(
+							'min-w-10 rounded-md px-2 py-1.5 text-xs font-semibold transition',
+							value === months
+								? 'bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-white'
+								: 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
+						)}
+					>
+						{months}M
+					</button>
+				))}
+			</div>
 		</div>
 	);
 }

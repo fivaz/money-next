@@ -41,6 +41,7 @@ function ChartCard({ pie = false, className = '' }: { pie?: boolean; className?:
 				</div>
 				<Skeleton className="h-9 w-40 rounded-lg" />
 			</div>
+			{!pie && <Skeleton className="mt-4 h-8 w-48 rounded-lg" />}
 			{pie ? (
 				<Skeleton className="mx-auto mt-8 size-48 rounded-full sm:size-56" />
 			) : (
@@ -54,13 +55,6 @@ export default function OverviewSkeleton() {
 	return (
 		<div role="status" aria-label="Loading overview" className="space-y-5">
 			<div aria-hidden="true" className="space-y-5">
-				<div className="flex flex-wrap justify-between gap-4">
-					<div className="space-y-2">
-						<Skeleton className="h-3 w-24" />
-						<Skeleton className="h-3 w-40" />
-					</div>
-					<Skeleton className="h-10 w-52 rounded-xl" />
-				</div>
 				<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 					{Array.from({ length: 4 }, (_, i) => (
 						<div key={i} className={`${card} space-y-3`}>
