@@ -5,7 +5,11 @@ import { formatChf } from '@/lib/shared/utils';
 import { Transaction } from '@/lib/transaction/transaction.model';
 import { ArrowLeftRightIcon, CalendarFoldIcon, PencilIcon } from 'lucide-react';
 import TransactionFormButton from '@/components/transaction/transaction-form/TransactionFormButton';
-import { format, parseISO } from 'date-fns';
+import {
+	transactionDisplayDate,
+	transactionIsScheduled,
+} from '@/lib/transaction/transaction-status';
+import { useTransactionClock } from '@/lib/transaction/use-transaction-clock';
 import { formatFRDate } from '@/lib/shared/date.utils';
 import IconView from '@/components/icon-picker/IconView';
 import Tooltip from '../../Tooltip';
@@ -26,8 +30,9 @@ export default function TransactionItem({
 	budgetId,
 	part,
 }: TransactionItemProps) {
-	const transactionDate = parseISO(transaction.date);
-	const displayDate = format(transactionDate, 'dd MMM - HH:mm');
+	const { today, timezone } = useTransactionClock();
+	const displayDate = transactionDisplayDate(transaction.date, timezone);
+	const isScheduled = transactionIsScheduled(transaction.date, today, timezone);
 	const description = part
 		? part.description?.trim() || transaction.description
 		: transaction.description.trim() || transaction.budget?.name || 'Transaction';
@@ -70,8 +75,13 @@ export default function TransactionItem({
 								: (selectedBudget?.name ?? 'No budget')}
 						</span>
 						{!transaction.isPaid && (
-							<span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold dark:bg-slate-700">
+							<span className="rounded-md bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
 								Unpaid
+							</span>
+						)}
+						{isScheduled && (
+							<span className="rounded-md bg-sky-100 px-2 py-1 text-[11px] font-bold text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">
+								Scheduled
 							</span>
 						)}
 						{(part?.referenceDate || (!part && transaction.referenceDate)) && (
@@ -92,6 +102,7 @@ export default function TransactionItem({
 						accountId={accountId}
 						budgetId={budgetId}
 						amountOverride={amount}
+						isScheduled={isScheduled}
 					/>
 					<span className="mt-1 block text-[11px] font-medium text-[#758292] dark:text-slate-400">
 						{transaction.destination ? 'Transfer' : isIncoming ? 'Income' : 'Expense'}
