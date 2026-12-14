@@ -51,7 +51,7 @@ type PreviewRow = StatementRow & {
 	budgetSuggested: boolean;
 };
 const field =
-	'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100';
+	'min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-[calc(--spacing(2.5)-1px)] text-base/6 text-gray-900 shadow-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-60 sm:min-h-9 sm:py-[calc(--spacing(1.5)-1px)] sm:text-sm/6 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100';
 const money = (cents: number, currency: string) =>
 	new Intl.NumberFormat('de-CH', { style: 'currency', currency }).format(cents / 100);
 const active = (b: ImportBudget, date: string) =>
