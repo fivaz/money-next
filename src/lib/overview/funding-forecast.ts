@@ -9,7 +9,14 @@ export type ForecastTransaction = {
 	spreadStart: string | null;
 	spreadEnd: string | null;
 };
-export type ForecastMovement = { date: string; amount: number; transaction: ForecastTransaction };
+export type ForecastMovement = {
+	date: string;
+	time: string;
+	// Real instants disambiguate repeated local times at the end of daylight saving.
+	instant: number | null;
+	amount: number;
+	transaction: ForecastTransaction;
+};
 
 /** Add calendar months in UTC, clamping the day at month end. */
 export function shiftMonths(date: string, months: number): string {
@@ -38,11 +45,17 @@ export function forecastMovements(
 	timezone: string,
 	combinedAccountIds?: readonly number[],
 ): ForecastMovement[] {
-	const formatter = new Intl.DateTimeFormat('en-CA', {
+	// Assemble ISO dates from parts: the textual order of an Intl locale can differ
+	// between browsers and would break comparisons with YYYY-MM-DD ranges.
+	const formatter = new Intl.DateTimeFormat('en-US', {
 		timeZone: timezone,
 		year: 'numeric',
 		month: '2-digit',
 		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+		hourCycle: 'h23',
 	});
 	const movements: ForecastMovement[] = [];
 	for (const transaction of transactions) {
@@ -60,6 +73,13 @@ export function forecastMovements(
 					: -Math.abs(transaction.amount)
 			: transaction.amount;
 		if (!amount) continue;
+		const instant = new Date(transaction.date);
+		if (!Number.isFinite(instant.getTime())) continue;
+		const parts = Object.fromEntries(
+			formatter.formatToParts(instant).map(({ type, value }) => [type, value]),
+		);
+		const date = `${parts.year}-${parts.month}-${parts.day}`;
+		const time = `${parts.hour}:${parts.minute}:${parts.second}.${String(instant.getUTCMilliseconds()).padStart(3, '0')}`;
 		if (transaction.spreadStart && transaction.spreadEnd) {
 			// Matches AccountService: each spread transaction contributes once per calendar month.
 			for (let month = `${from.slice(0, 7)}-01`; month <= through; month = shiftMonths(month, 1)) {
@@ -73,15 +93,26 @@ export function forecastMovements(
 						? transaction.spreadStart
 						: month;
 				if (occurrence >= from && occurrence <= through)
-					movements.push({ date: occurrence, amount, transaction });
+					movements.push({
+						date: occurrence,
+						time,
+						instant: occurrence === date ? instant.getTime() : null,
+						amount,
+						transaction,
+					});
 			}
 		} else {
-			const date = formatter.format(new Date(transaction.date));
-			if (date >= from && date <= through) movements.push({ date, amount, transaction });
+			if (date >= from && date <= through)
+				movements.push({ date, time, instant: instant.getTime(), amount, transaction });
 		}
 	}
 	return movements.sort(
-		(a, b) => a.date.localeCompare(b.date) || a.transaction.id - b.transaction.id,
+		(a, b) =>
+			a.date.localeCompare(b.date) ||
+			a.time.localeCompare(b.time) ||
+			Number(a.instant === null) - Number(b.instant === null) ||
+			(a.instant ?? 0) - (b.instant ?? 0) ||
+			a.transaction.id - b.transaction.id,
 	);
 }
 
@@ -107,24 +138,17 @@ export function fundingForecast(
 	);
 	const actual = events.filter((event) => event.date <= asOf && event.transaction.isPaid);
 	const future = events.filter((event) => event.date > asOf);
-	const dailyPoints = (items: ForecastMovement[], opening: number) => {
+	const movementPoints = (items: ForecastMovement[], opening: number) => {
 		let balance = opening;
-		const points: { date: string; before: number; after: number }[] = [];
-		for (const event of items) {
-			const last = points[points.length - 1];
-			if (last?.date === event.date) {
-				balance += event.amount;
-				last.after = balance;
-			} else {
-				const before = balance;
-				balance += event.amount;
-				points.push({ date: event.date, before, after: balance });
-			}
-		}
+		const points = items.map((event) => {
+			const before = balance;
+			balance += event.amount;
+			return { date: event.date, time: event.time, before, after: balance };
+		});
 		return { points, balance };
 	};
-	const history = dailyPoints(actual, startingBalance);
-	const projected = dailyPoints(future, currentBalance);
+	const history = movementPoints(actual, startingBalance);
+	const projected = movementPoints(future, currentBalance);
 	return {
 		history,
 		projected,
@@ -133,7 +157,10 @@ export function fundingForecast(
 		end,
 		incoming: future.reduce((sum, item) => sum + Math.max(0, item.amount), 0),
 		outgoing: future.reduce((sum, item) => sum + Math.max(0, -item.amount), 0),
-		lowest: Math.min(currentBalance, ...projected.points.map((point) => point.after)),
+		lowest: projected.points.reduce(
+			(lowest, point) => Math.min(lowest, point.after),
+			currentBalance,
+		),
 		historyMatches: Math.abs(history.balance - currentBalance) < 0.005,
 	};
 }

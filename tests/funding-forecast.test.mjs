@@ -104,3 +104,74 @@ assert.deepEqual(
 	[5000, -7000],
 );
 console.log('Combined forecast excludes internal transfers and preserves external movements.');
+
+// An expense and a later transfer on the same day are not a single net event:
+// the account can fall below zero before the transfer arrives.
+const intraDay = [
+	{ ...tx(31, -10000, '2027-02-05', 4, null, false), date: '2027-02-05T08:00:00Z' },
+	{ ...tx(30, -10000, '2027-02-05', 1, 4, false), date: '2027-02-05T16:00:00Z' },
+];
+const intradayModel = fundingForecast(
+	intraDay,
+	4,
+	'2026-10-01',
+	'2026-12-13',
+	'2027-06-13',
+	5000,
+	5000,
+	'Europe/Zurich',
+);
+assert.deepEqual(
+	intradayModel.future.map((event) => event.transaction.id),
+	[31, 30],
+);
+assert.deepEqual(
+	intradayModel.projected.points.map((point) => point.after),
+	[-5000, 5000],
+);
+assert.equal(intradayModel.projected.balance, 5000);
+assert.equal(intradayModel.lowest, -5000);
+assert.deepEqual(
+	intradayModel.projected.points.map((point) => point.time),
+	['09:00:00.000', '17:00:00.000'],
+);
+
+// Ordering and the calendar date are based on the user's local timezone, including DST.
+const midnightEvents = [
+	{ ...tx(41, -100, '2027-03-27', 4, null), date: '2027-03-27T23:30:00Z' },
+	{ ...tx(40, -200, '2027-03-28', 4, null), date: '2027-03-28T01:30:00Z' },
+];
+const local = forecastMovements(midnightEvents, 4, '2027-03-28', '2027-03-28', 'Europe/Zurich');
+assert.deepEqual(
+	local.map((event) => [event.date, event.time]),
+	[
+		['2027-03-28', '00:30:00.000'],
+		['2027-03-28', '03:30:00.000'],
+	],
+);
+const mismatched = fundingForecast(
+	[],
+	4,
+	'2026-10-01',
+	'2026-12-13',
+	'2027-06-13',
+	5000,
+	4000,
+	'UTC',
+);
+assert.equal(mismatched.historyMatches, false);
+assert.equal(mismatched.projected.balance, 4000);
+console.log('Same-day ordering, local dates, daylight saving, and mismatch detection passed.');
+
+// During the autumn clock change, the same local time occurs twice. Order the
+// two real instants chronologically even if their IDs are reversed.
+const repeatedHour = [
+	{ ...tx(60, -100, '2027-10-31', 4, null), date: '2027-10-31T00:30:00Z' },
+	{ ...tx(59, -200, '2027-10-31', 4, null), date: '2027-10-31T01:30:00Z' },
+];
+assert.deepEqual(
+	forecastMovements(repeatedHour, 4, '2027-10-31', '2027-10-31', 'Europe/Zurich').map(
+		(event) => event.transaction.id,
+	),
+	[60, 59],
+);

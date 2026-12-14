@@ -44,6 +44,9 @@ const dateLabel = (s: string) =>
 		timeZone: 'UTC',
 	}).format(new Date(`${s}T00:00:00Z`));
 const timestamp = (s: string) => Date.parse(`${s}T00:00:00Z`);
+// Positions use the user's local wall-clock date and time on a UTC-linear axis.
+const eventTimestamp = (date: string, time: string) => Date.parse(`${date}T${time}Z`);
+const endOfDay = (date: string) => timestamp(date) + 86_400_000 - 1;
 const hint = 'text-sm text-slate-500 dark:text-slate-400';
 
 async function fetchTransactions(url: string): Promise<ForecastTransaction[]> {
@@ -115,22 +118,22 @@ export default function FundingForecast({
 	);
 	const graph = useMemo((): ChartData<'line', { x: number; y: number }[]> | null => {
 		if (!model || !balances) return null;
-		const actual = [{ x: timestamp(dates[0]), y: balances[0] }];
+		const actual = [{ x: endOfDay(dates[0]), y: balances[0] }];
 		if (model.historyMatches) {
 			for (const point of model.history.points)
 				actual.push(
-					{ x: timestamp(point.date), y: point.before },
-					{ x: timestamp(point.date), y: point.after },
+					{ x: eventTimestamp(point.date, point.time), y: point.before },
+					{ x: eventTimestamp(point.date, point.time), y: point.after },
 				);
 		}
-		actual.push({ x: timestamp(asOf), y: balances[1] });
-		const projected = [{ x: timestamp(asOf), y: balances[1] }];
+		actual.push({ x: endOfDay(asOf), y: balances[1] });
+		const projected = [{ x: endOfDay(asOf), y: balances[1] }];
 		for (const point of model.projected.points)
 			projected.push(
-				{ x: timestamp(point.date), y: point.before },
-				{ x: timestamp(point.date), y: point.after },
+				{ x: eventTimestamp(point.date, point.time), y: point.before },
+				{ x: eventTimestamp(point.date, point.time), y: point.after },
 			);
-		projected.push({ x: timestamp(end), y: model.projected.balance });
+		projected.push({ x: endOfDay(end), y: model.projected.balance });
 		return {
 			datasets: [
 				{
@@ -138,7 +141,9 @@ export default function FundingForecast({
 					data: actual,
 					borderColor: '#2e987d',
 					backgroundColor: '#2e987d',
-					pointRadius: 0,
+					// Disconnected markers avoid inventing a path when account history differs.
+					showLine: model.historyMatches,
+					pointRadius: model.historyMatches ? 0 : 4,
 					borderWidth: 2.5,
 					tension: 0,
 				},
@@ -155,8 +160,8 @@ export default function FundingForecast({
 				{
 					label: 'Zero balance',
 					data: [
-						{ x: timestamp(dates[0]), y: 0 },
-						{ x: timestamp(end), y: 0 },
+						{ x: endOfDay(dates[0]), y: 0 },
+						{ x: endOfDay(end), y: 0 },
 					],
 					borderColor: '#d6a338',
 					backgroundColor: '#d6a338',
@@ -171,6 +176,7 @@ export default function FundingForecast({
 		responsive: true,
 		maintainAspectRatio: false,
 		parsing: false,
+		interaction: { mode: 'nearest', intersect: false },
 		plugins: {
 			legend: { position: 'bottom', labels: { boxWidth: 20, padding: 16 } },
 			tooltip: {
@@ -183,6 +189,8 @@ export default function FundingForecast({
 		scales: {
 			x: {
 				type: 'linear',
+				min: endOfDay(dates[0]),
+				max: endOfDay(end),
 				grid: { display: false },
 				ticks: {
 					maxTicksLimit: 6,
@@ -328,21 +336,74 @@ export default function FundingForecast({
 									</>
 								) : (
 									<>
-										<strong>Balance stays above zero</strong> for the recorded transactions in this
-										range. Lowest projected balance: {money(model.lowest)}.
+										<strong>Balance stays at or above zero</strong> for the recorded transactions in
+										this range. Lowest projected balance: {money(model.lowest)}.
 									</>
 								)}
 							</div>
+							{model.future.length > 0 && (
+								<details className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700">
+									<summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+										View projected transactions ({model.future.length})
+									</summary>
+									<div className="max-h-80 overflow-auto border-t border-slate-200 dark:border-slate-700">
+										<table className="w-full min-w-[32rem] text-left text-sm">
+											<caption className="sr-only">
+												Projected transactions and resulting balances
+											</caption>
+											<thead className="text-xs text-slate-500">
+												<tr>
+													<th scope="col" className="px-4 py-2">
+														Date and time
+													</th>
+													<th scope="col" className="px-4 py-2">
+														Transaction
+													</th>
+													<th scope="col" className="px-4 py-2 text-right">
+														Change
+													</th>
+													<th scope="col" className="px-4 py-2 text-right">
+														Balance
+													</th>
+												</tr>
+											</thead>
+											<tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+												{model.future.map((event, index) => (
+													<tr key={`${event.transaction.id}-${event.date}`}>
+														<td className="px-4 py-2 whitespace-nowrap text-slate-500">
+															{dateLabel(event.date)} · {event.time.slice(0, 5)}
+														</td>
+														<th
+															scope="row"
+															className="px-4 py-2 font-medium text-slate-700 dark:text-slate-200"
+														>
+															{event.transaction.description || 'Transaction'}
+														</th>
+														<td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+															{event.amount > 0 ? '+ ' : ''}
+															{money(event.amount)}
+														</td>
+														<td className="px-4 py-2 text-right font-semibold whitespace-nowrap tabular-nums">
+															{money(model.projected.points[index].after)}
+														</td>
+													</tr>
+												))}
+											</tbody>
+										</table>
+									</div>
+								</details>
+							)}
 							<p className="mt-4 text-xs text-slate-500">
 								Based on transactions already in Money through {dateLabel(end)}. The past includes
 								paid transactions; the projection includes future-dated transactions, paid or
-								unpaid. Recurring transactions are counted monthly. Transfers between included
-								accounts cancel out. Past unpaid transactions are not included.
+								unpaid. Recurring transactions are counted monthly, and same-day changes follow
+								their recorded times. Transfers between included accounts cancel out. Past unpaid
+								transactions are not included.
 							</p>
 							{!model.historyMatches && (
 								<p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
 									Daily history could not be reconciled with the account balance, so only the
-									opening and selected-date balances are shown.
+									opening and selected-date balances are shown as separate points.
 								</p>
 							)}
 						</>
