@@ -1,10 +1,12 @@
 'use client';
-import { FormEvent, useRef } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { Field, Label } from '@/components/base/fieldset';
 import { Input } from '@/components/base/input';
 import { Dialog, DialogActions, DialogTitle } from '@/components/base/dialog';
 import Button from '@/components/Button';
 import { XIcon } from 'lucide-react';
+import MonthlyBudgetHistory, { monthLabel } from './MonthlyBudgetHistory';
+import { monthlyBudgetAmount, type MonthlyBudgetAmount } from '@/lib/budget/monthly-budget';
 import MoneyInput from '@/components/MoneyInput';
 import IconPicker from '@/components/icon-picker/IconPicker';
 import { useBudgetList } from '@/lib/budget/BudgetListProvider';
@@ -33,10 +35,39 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 	const reportFailure = useMutationFeedback();
 
 	const asOf = useAsOf();
+	const initialMonth = asOf.slice(0, 7);
+	const [selectedMonth, setSelectedMonth] = useState(initialMonth);
+	const [baseAmount, setBaseAmount] = useState(budget?.baseAmount ?? budget?.amount ?? 0);
+	const [monthlyAmounts, setMonthlyAmounts] = useState<MonthlyBudgetAmount[]>(
+		budget?.monthlyAmounts ?? [],
+	);
+	const selectedEntry = monthlyAmounts.find(
+		(entry) => entry.effectiveMonth.slice(0, 7) === selectedMonth,
+	);
+	const priorEntry = [...monthlyAmounts]
+		.filter((entry) => entry.effectiveMonth.slice(0, 7) < selectedMonth)
+		.sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
+	const selectedAmount = monthlyBudgetAmount(baseAmount, monthlyAmounts, selectedMonth);
+
+	const setAmount = (amount: number) => {
+		if (!budget?.id && selectedMonth === initialMonth && !selectedEntry) {
+			setBaseAmount(amount);
+			return;
+		}
+		setMonthlyAmounts((entries) => [
+			...entries.filter((entry) => entry.effectiveMonth.slice(0, 7) !== selectedMonth),
+			{ effectiveMonth: `${selectedMonth}-01`, amount },
+		]);
+	};
 
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		const newBudget = buildBudget(new FormData(e.currentTarget));
+		const newBudget = {
+			...buildBudget(new FormData(e.currentTarget)),
+			baseAmount,
+			monthlyAmounts,
+			amount: monthlyBudgetAmount(baseAmount, monthlyAmounts, initialMonth),
+		};
 		const previous = items.find((item) => item.id === budget?.id);
 		const month = asOf.slice(0, 7);
 		const visible =
@@ -49,12 +80,14 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 		};
 		if (budget?.id) editItem(optimistic);
 		else if (visible) addItem({ ...optimistic, id: tempId });
-		const request = budget?.id ? editBudgetDB(newBudget) : addBudgetDB(newBudget);
+		const request = budget?.id ? editBudgetDB(newBudget, asOf) : addBudgetDB(newBudget, asOf);
 		formRef.current?.reset();
 		closeFormAction();
 		void request
 			.then((saved: Budget) => {
 				if (!budget?.id && visible) replaceItem(tempId, saved);
+				else if (budget?.id)
+					updateItems((current) => current.map((item) => (item === optimistic ? saved : item)));
 				mutateBudgets(asOf);
 			})
 			.catch(() => {
@@ -86,10 +119,10 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 	};
 
 	return (
-		<Dialog open={isOpen} onClose={closeFormAction}>
+		<Dialog size="md" open={isOpen} onClose={closeFormAction} className="sm:!p-6">
 			<DialogTitle className="flex items-center justify-between">
 				<span>{budget?.id ? 'Edit Budget' : 'Add Budget'}</span>
-				<Button onClick={closeFormAction} size="p-1">
+				<Button type="button" aria-label="Close budget form" onClick={closeFormAction} size="p-1">
 					<XIcon />
 				</Button>
 			</DialogTitle>
@@ -101,28 +134,78 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 				<div className="grid grid-cols-3 gap-4">
 					<Field className="col-span-2">
 						<Label>Name</Label>
-						<Input name="name" defaultValue={budget?.name} />
+						<Input name="name" defaultValue={budget?.name} required />
 					</Field>
 					<Field className="col-span-1">
 						<Label>Amount</Label>
-						<MoneyInput name="amount" defaultValue={budget?.amount.toString()} />
+						<MoneyInput
+							name="amount"
+							aria-label={`Amount for ${monthLabel(selectedMonth)}`}
+							value={String(selectedAmount)}
+							onChange={(event) => setAmount(Number(event.target.value))}
+						/>
 					</Field>
 				</div>
 
-				<div className="grid grid-cols-5 gap-4 pb-1">
-					<Field className="col-span-5 md:col-span-2">
+				<div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-[#2b2e37] dark:bg-[#1e2026]">
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<div className="flex min-w-0 items-center gap-2">
+							<label
+								htmlFor="budget-effective-month"
+								className="text-xs font-medium text-slate-600 dark:text-slate-300"
+							>
+								For month
+							</label>
+							<span className="rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700 dark:border-sky-500/25 dark:bg-sky-500/15 dark:text-sky-300">
+								{selectedEntry
+									? 'Custom'
+									: priorEntry
+										? `From ${monthLabel(priorEntry.effectiveMonth)}`
+										: 'Baseline'}
+							</span>
+						</div>
+						<div className="w-48 max-w-full">
+							<Input
+								id="budget-effective-month"
+								type="month"
+								value={selectedMonth}
+								onChange={(event) => {
+									if (event.target.value) setSelectedMonth(event.target.value);
+								}}
+								aria-label="Budget amount month"
+							/>
+						</div>
+					</div>
+					<MonthlyBudgetHistory
+						entries={monthlyAmounts}
+						selectedMonth={selectedMonth}
+						onSelect={setSelectedMonth}
+						onRemove={(month) =>
+							setMonthlyAmounts((entries) =>
+								entries.filter((entry) => entry.effectiveMonth !== month),
+							)
+						}
+					/>
+					<p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+						Changes apply from the selected month until the next change. Earlier months keep their
+						previous amount.
+					</p>
+				</div>
+
+				<div className="grid grid-cols-2 items-end gap-2 pb-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+					<Field className="min-w-0">
 						<Label>Start at</Label>
 						<Input name="startAt" type="date" defaultValue={budget?.startAt || ''} />
 					</Field>
 
-					<Field className="col-span-5 md:col-span-2">
+					<Field className="min-w-0">
 						<Label>End at</Label>
 						<Input name="endAt" type="date" defaultValue={budget?.endAt || ''} />
 					</Field>
 
-					<Field className="col-span-5 flex h-[73px] items-center justify-between md:col-span-1 md:flex-col">
+					<Field className="col-span-2 flex items-center justify-between sm:col-span-1 sm:h-[73px] sm:flex-col">
 						<div className="flex gap-2 truncate">
-							<Label className="block truncate md:w-[40px]">
+							<Label className="block truncate sm:w-[40px]">
 								<span>Accumulative</span>
 							</Label>
 							<Tooltip
@@ -132,7 +215,7 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 							</Tooltip>
 						</div>
 						<Switch
-							className="md:mb-2"
+							className="sm:mb-2"
 							name="isAccumulative"
 							color="amber"
 							defaultChecked={budget?.isAccumulative ?? false}

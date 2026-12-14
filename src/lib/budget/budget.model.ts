@@ -5,6 +5,8 @@ export const BudgetSchema = z.object({
 	id: z.number().int(),
 	name: z.string(),
 	amount: z.number(),
+	baseAmount: z.number().optional(),
+	monthlyAmounts: z.array(z.object({ effectiveMonth: z.string(), amount: z.number() })).optional(),
 	accumulativeAmount: z.number().optional(),
 	isAccumulative: z.boolean(),
 	icon: z.string(),

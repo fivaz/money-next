@@ -20,10 +20,7 @@ export default function BudgetFormButton({
 	const [isOpen, setIsOpen] = useState(false);
 
 	const closeDialog = () => setIsOpen(false);
-	const openDialog = () => {
-		if (budget?.id) console.log(budget.id);
-		setIsOpen(true);
-	};
+	const openDialog = () => setIsOpen(true);
 
 	return (
 		<>
@@ -42,7 +39,7 @@ export default function BudgetFormButton({
 				)}
 			</Button>
 
-			<BudgetForm budget={budget} isOpen={isOpen} closeFormAction={closeDialog} />
+			{isOpen && <BudgetForm budget={budget} isOpen={isOpen} closeFormAction={closeDialog} />}
 		</>
 	);
 }

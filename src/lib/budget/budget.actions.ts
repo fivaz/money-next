@@ -20,8 +20,8 @@ export async function getCurrentMonthBudgetsWithDetails(asOf: string): Promise<B
 	return validateBudgets(data);
 }
 
-export async function addBudgetDB(budget: Omit<Budget, 'id'>) {
-	const saved = await fetchAPI(API.BUDGETS, {
+export async function addBudgetDB(budget: Omit<Budget, 'id'>, asOf?: string) {
+	const saved = await fetchAPI(`${API.BUDGETS}${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ''}`, {
 		method: 'POST',
 		body: JSON.stringify(budget),
 	});
@@ -31,11 +31,14 @@ export async function addBudgetDB(budget: Omit<Budget, 'id'>) {
 	return saved;
 }
 
-export async function editBudgetDB(budget: Budget) {
-	const saved = await fetchAPI(`${API.BUDGETS}/${budget.id}`, {
-		method: 'PUT',
-		body: JSON.stringify(budget),
-	});
+export async function editBudgetDB(budget: Budget, asOf?: string) {
+	const saved = await fetchAPI(
+		`${API.BUDGETS}/${budget.id}${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ''}`,
+		{
+			method: 'PUT',
+			body: JSON.stringify(budget),
+		},
+	);
 
 	revalidatePath(ROUTES.BUDGETS.path);
 

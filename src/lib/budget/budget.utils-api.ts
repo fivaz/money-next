@@ -26,6 +26,7 @@ export const useBudgetTransactions = (budgetId: number, asOf: string) => {
 	return useSWR<Transaction[]>(budgetId > 0 ? url : null, fetcher);
 };
 
-export const mutateBudgets = (asOf: string) => {
-	void mutate(getBudgetUrl(asOf));
+export const mutateBudgets = (_asOf: string) => {
+	// A dated amount can affect every later month, including cached budget selectors.
+	void mutate((key) => typeof key === 'string' && key.startsWith(`/api/${API.BUDGETS}?`));
 };
