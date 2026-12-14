@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import {
 	forecastMovements,
+	forecastWindow,
 	fundingForecast,
 	shiftMonths,
 } from '../src/lib/overview/funding-forecast.ts';
@@ -175,3 +176,42 @@ assert.deepEqual(
 	),
 	[60, 59],
 );
+
+// Range buttons change the forward horizon while retaining the opening history.
+for (const [months, end] of [
+	[6, '2027-06-14'],
+	[12, '2027-12-14'],
+	[18, '2028-06-14'],
+]) {
+	assert.deepEqual(forecastWindow('2026-12-14', months), {
+		historyStart: '2026-09-01',
+		openingDate: '2026-08-31',
+		end,
+	});
+}
+assert.equal(forecastWindow('2028-08-31', 6).end, '2029-02-28');
+
+const rangeTransactions = [
+	tx(101, -1000, '2027-01-15', 4, null, false),
+	tx(102, -2000, '2027-11-15', 4, null, false),
+	tx(103, -3000, '2028-03-15', 4, null, false),
+];
+for (const [months, expectedOutgoing, expectedBalance] of [
+	[6, 1000, 99000],
+	[12, 3000, 97000],
+	[18, 6000, 94000],
+]) {
+	const window = forecastWindow('2026-12-14', months);
+	const forecast = fundingForecast(
+		rangeTransactions,
+		4,
+		window.historyStart,
+		'2026-12-14',
+		window.end,
+		100000,
+		100000,
+		'UTC',
+	);
+	assert.equal(forecast.outgoing, expectedOutgoing);
+	assert.equal(forecast.projected.balance, expectedBalance);
+}

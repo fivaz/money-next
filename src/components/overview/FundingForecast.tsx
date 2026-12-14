@@ -24,9 +24,8 @@ import {
 	fetchCombinedBalanceHistory,
 } from '@/lib/overview/balance-history';
 import {
-	forecastHistoryStart,
+	forecastWindow,
 	fundingForecast,
-	previousDate,
 	shiftMonths,
 	type ForecastTransaction,
 } from '@/lib/overview/funding-forecast';
@@ -73,9 +72,8 @@ export default function FundingForecast({
 			? 'all'
 			: (accounts.find((account) => account.id === accountId)?.id ?? accounts[0]?.id ?? null);
 	const [range, setRange] = useState(12);
-	const historyStart = forecastHistoryStart(asOf);
-	const end = shiftMonths(asOf, range);
-	const dates = useMemo(() => [previousDate(historyStart), asOf], [historyStart, asOf]);
+	const { historyStart, openingDate, end } = forecastWindow(asOf, range);
+	const dates = useMemo(() => [openingDate, asOf], [openingDate, asOf]);
 	const url = selected
 		? `/api/transactions/overview?from=${encodeURIComponent(historyStart)}&through=${encodeURIComponent(shiftMonths(asOf, 18))}`
 		: null;
@@ -175,6 +173,7 @@ export default function FundingForecast({
 	const options: ChartOptions<'line'> = {
 		responsive: true,
 		maintainAspectRatio: false,
+		animation: false,
 		parsing: false,
 		interaction: { mode: 'nearest', intersect: false },
 		plugins: {
@@ -197,7 +196,7 @@ export default function FundingForecast({
 					callback: (v) =>
 						new Intl.DateTimeFormat('en', {
 							month: 'short',
-							year: '2-digit',
+							year: 'numeric',
 							timeZone: 'UTC',
 						}).format(new Date(Number(v))),
 				},
@@ -253,27 +252,32 @@ export default function FundingForecast({
 								))}
 							</Listbox>
 						</div>
-						<div
-							className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
-							role="group"
-							aria-label="Funding forecast time range"
-						>
-							{[6, 12, 18].map((n) => (
-								<button
-									key={n}
-									type="button"
-									aria-pressed={range === n}
-									onClick={() => setRange(n)}
-									className={clsx(
-										'rounded-lg px-3 py-1.5 text-sm font-semibold',
-										range === n
-											? 'bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white'
-											: 'text-slate-500 dark:text-slate-400',
-									)}
-								>
-									{n}M
-								</button>
-							))}
+						<div>
+							<p className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+								Forecast horizon
+							</p>
+							<div
+								className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+								role="group"
+								aria-label="Funding forecast time range"
+							>
+								{[6, 12, 18].map((n) => (
+									<button
+										key={n}
+										type="button"
+										aria-pressed={range === n}
+										onClick={() => setRange(n)}
+										className={clsx(
+											'rounded-lg px-3 py-1.5 text-sm font-semibold',
+											range === n
+												? 'bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white'
+												: 'text-slate-500 dark:text-slate-400',
+										)}
+									>
+										{n}M
+									</button>
+								))}
+							</div>
 						</div>
 					</div>
 					{transactionError || balanceError ? (
@@ -311,8 +315,13 @@ export default function FundingForecast({
 									</div>
 								))}
 							</div>
-							<div className="mt-5 h-64 sm:h-80">
+							<p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
+								History from {dateLabel(dates[0])} · Forecast from {dateLabel(asOf)} through{' '}
+								{dateLabel(end)}
+							</p>
+							<div className="mt-3 h-64 sm:h-80">
 								<Line
+									key={`${asOf}-${range}`}
 									data={graph}
 									options={options}
 									aria-label="Actual and projected account balance from transactions"

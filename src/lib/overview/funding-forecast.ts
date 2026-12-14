@@ -36,6 +36,16 @@ export function previousDate(date: string): string {
 	return result.toISOString().slice(0, 10);
 }
 
+/** Three months of past context followed by the chosen forward-looking horizon. */
+export function forecastWindow(asOf: string, months: number) {
+	const historyStart = forecastHistoryStart(asOf);
+	return {
+		historyStart,
+		openingDate: previousDate(historyStart),
+		end: shiftMonths(asOf, months),
+	};
+}
+
 /** Account cash flow uses the transaction date, never its budget reference date. */
 export function forecastMovements(
 	transactions: ForecastTransaction[],
