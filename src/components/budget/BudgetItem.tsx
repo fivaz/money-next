@@ -8,7 +8,6 @@ import {
 	CogIcon,
 	HandCoinsIcon,
 	PlusIcon,
-	LoaderCircleIcon,
 } from 'lucide-react';
 import BudgetFormButton from '@/components/budget/budget-form/BudgetFormButton';
 import MoneyText from '@/components/MoneyText';
@@ -28,6 +27,7 @@ import Tooltip from '@/components/Tooltip';
 import { formatMoney } from '@/lib/shared/utils';
 import { useBudgetTransactions } from '@/lib/budget/budget.utils-api';
 import Button from '@/components/Button';
+import { TransactionRowsSkeleton } from '@/components/transaction/TransactionListSkeleton';
 import TransactionFormButton from '@/components/transaction/transaction-form/TransactionFormButton';
 import { Transaction } from '@/lib/transaction/transaction.model';
 import { toIsoAtNoon } from '@/lib/shared/date.utils';
@@ -114,9 +114,7 @@ export default function BudgetItem({ budget, index, asOf }: BudgetItemProps) {
 										transition={{ duration: 0.1, ease: easeOut }}
 									>
 										{isLoading ? (
-											<div className="bg-black- flex justify-center border-b border-gray-300 p-4 dark:border-gray-600">
-												<LoaderCircleIcon className="size-5 animate-spin" />
-											</div>
+											<TransactionRowsSkeleton />
 										) : (
 											<BudgetTransactions budgetId={budget.id} />
 										)}

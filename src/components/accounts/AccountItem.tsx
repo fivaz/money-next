@@ -9,7 +9,6 @@ import {
 	CogIcon,
 	HandCoinsIcon,
 	PlusIcon,
-	LoaderCircleIcon,
 } from 'lucide-react';
 import IconView from '@/components/icon-picker/IconView';
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react';
@@ -26,6 +25,7 @@ import AccountTransactions from '@/components/accounts/AccountTransactions';
 import { Transaction } from '@/lib/transaction/transaction.model';
 
 import Button from '@/components/Button';
+import { TransactionRowsSkeleton } from '@/components/transaction/TransactionListSkeleton';
 import { toIsoAtNoon } from '@/lib/shared/date.utils';
 
 type AccountItemProps = {
@@ -117,9 +117,7 @@ export default function AccountItem({ account, index, asOf }: AccountItemProps) 
 										transition={{ duration: 0.1, ease: easeOut }}
 									>
 										{isLoading ? (
-											<div className="bg-black- flex justify-center border-b border-gray-300 p-4 dark:border-gray-600">
-												<LoaderCircleIcon className="size-5 animate-spin" />
-											</div>
+											<TransactionRowsSkeleton />
 										) : (
 											<AccountTransactions accountId={account.id} />
 										)}

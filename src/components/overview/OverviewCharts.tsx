@@ -1,5 +1,7 @@
 'use client';
 
+import { ChartPlaceholder } from '@/components/overview/OverviewSkeleton';
+
 import { formatChf } from '@/lib/shared/utils';
 
 import { useMemo, useState } from 'react';
@@ -431,7 +433,11 @@ export default function OverviewCharts({
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
 					Paid balance at the end of each month, and on the selected date for the latest month.
 				</p>
-				{selectedBalance !== null ? (
+				{selectedBalance !== null && balanceLoading ? (
+					<div role="status" aria-label="Loading account balance history">
+						<ChartPlaceholder className="h-72 sm:h-80" />
+					</div>
+				) : selectedBalance !== null ? (
 					<div className="mt-4 h-72 sm:h-80">
 						<Line
 							data={balanceData}

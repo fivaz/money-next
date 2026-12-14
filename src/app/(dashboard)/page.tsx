@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { TransactionListSkeleton } from '@/app/(dashboard)/loading';
+import TransactionListSkeleton from '@/components/transaction/TransactionListSkeleton';
 import PageHeader from '@/components/PageHeader';
 import SearchTransactions from '@/components/transaction/SearchTransactions';
 import TransactionSearchWithData from '@/components/transaction/TransactionSearchWithData';

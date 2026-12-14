@@ -1,88 +1,36 @@
-'use client';
-import Button from '@/components/Button';
-import { Text } from '@/components/base/text';
-import { ChevronDownIcon, CogIcon, LoaderIcon } from 'lucide-react';
 import { Skeleton } from '@/components/Skeleton';
-import clsx from 'clsx';
-import { getDate, getDaysInMonth, startOfDay } from 'date-fns';
 
 export default function BudgetListSkeleton() {
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="flex justify-end">
-				<Button disabled className="flex items-center">
-					<LoaderIcon className="anime-spin size-4" />
-					Add Budget
-				</Button>
+		<div role="status" aria-label="Loading budgets" className="space-y-4">
+			<div
+				aria-hidden="true"
+				className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#1e2a38]"
+			>
+				<Skeleton className="h-5 w-24" />
+				<Skeleton className="h-5 w-24" />
+				<Skeleton className="h-5 w-24" />
 			</div>
-			<ul className="mt-4 space-y-2">
-				{[...Array(100)].map((_, index) => (
-					<BudgetItemSkeleton key={index} />
-				))}
-			</ul>
-		</div>
-	);
-}
-
-function BudgetItemSkeleton() {
-	return (
-		<div>
-			<li className="rounded-lg border border-gray-300 bg-gray-100 dark:border-gray-600 dark:bg-gray-800">
-				<div className="rounded-x-lg flex flex-col gap-2 rounded-t-lg border-b border-gray-300 p-3 dark:border-gray-600">
-					<div className="flex items-center justify-between">
-						<div className="flex items-center gap-2">
-							<Skeleton />
+			<div aria-hidden="true" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+				{Array.from({ length: 4 }, (_, index) => (
+					<div
+						key={index}
+						className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]"
+					>
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<div className="flex items-center gap-2">
+								<Skeleton className="h-5 w-3" />
+								<Skeleton className="size-10 rounded-xl" />
+								<Skeleton className="h-3 w-24" />
+							</div>
+							<Skeleton className="h-8 w-28 rounded-lg" />
 						</div>
-						<div className="flex shrink-0 items-center gap-2">
-							<Skeleton />
-
-							<Button disabled>
-								<CogIcon className="size-4 shrink-0" />
-							</Button>
-						</div>
+						<Skeleton className="h-3 w-full" />
+						<Skeleton className="mx-auto h-3 w-5" />
 					</div>
-
-					<ProgressBarSkeleton />
-				</div>
-
-				<Button className="flex w-full justify-center p-2">
-					<Text>
-						<ChevronDownIcon className="rotate-180 transform" />
-					</Text>
-				</Button>
-			</li>
-		</div>
-	);
-}
-
-function ProgressBarSkeleton() {
-	const currentDate = startOfDay(new Date());
-	const currentDay = getDate(currentDate);
-	const daysInMonth = getDaysInMonth(currentDate);
-
-	const dayOfMonthPercentage = Math.round((currentDay / daysInMonth) * 100);
-
-	return (
-		<div className="flex items-center gap-2">
-			<div className="relative h-3 flex-1 rounded-full bg-gray-200">
-				<div
-					className={clsx('relative h-3 rounded-full transition-all duration-300 ease-in-out')}
-					style={{ width: `0%` }}
-				>
-					<span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-stone-600"></span>
-				</div>
-				<div
-					className="absolute top-0 h-full border-l-2 border-dashed border-red-400"
-					style={{ left: `${dayOfMonthPercentage}%` }}
-				/>
-
-				<span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-gray-600">
-					...
-				</span>
+				))}
 			</div>
-			<div className="flex items-center gap-1 text-gray-600">
-				(<Skeleton className="w-14" /> / <Skeleton className="w-14" />)
-			</div>
+			<span className="sr-only">Loading budgets…</span>
 		</div>
 	);
 }

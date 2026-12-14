@@ -32,6 +32,7 @@ import {
 } from '@/lib/overview/funding-forecast';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
 import IconView from '@/components/icon-picker/IconView';
+import { ForecastPlaceholder } from '@/components/overview/OverviewSkeleton';
 
 ChartJS.register(LinearScale, LineElement, PointElement, Tooltip, Legend);
 const money = (n: number) => `${n < 0 ? '− ' : ''}${formatChf(Math.abs(n))}`;
@@ -281,9 +282,7 @@ export default function FundingForecast({
 							</button>
 						</p>
 					) : !model || !graph || !balances ? (
-						<p className="py-12 text-center text-sm text-slate-500" role="status">
-							Loading funding forecast…
-						</p>
+						<ForecastPlaceholder />
 					) : (
 						<>
 							<div className="mt-5 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 xl:grid-cols-4 dark:border-slate-700 dark:bg-slate-800/40">
