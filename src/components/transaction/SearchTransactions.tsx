@@ -26,6 +26,8 @@ export default function SearchTransactions() {
 
 	return (
 		<SearchInput
+			type="search"
+			aria-label="Search transactions"
 			value={query}
 			onChange={(e) => {
 				const term = e.target.value;
@@ -36,7 +38,7 @@ export default function SearchTransactions() {
 				setQuery('');
 				handleSearch('');
 			}}
-			placeholder="search transaction..."
+			placeholder="Search transactions"
 		/>
 	);
 }

@@ -26,23 +26,28 @@ export default function SearchInput({
 	};
 
 	return (
-		<div className="relative flex items-center">
+		<div className="relative flex w-full items-center">
+			<SearchIcon
+				aria-hidden="true"
+				className="pointer-events-none absolute left-3 z-10 size-4 text-slate-400"
+			/>
 			<Input
 				ref={inputRef}
 				value={value}
 				onChange={onChange}
 				{...props}
-				className={clsx(className)}
+				className={clsx('[&_input]:pr-9 [&_input]:pl-9', className)}
 			/>
-			<button
-				type="button"
-				className={`absolute right-2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 ${
-					hasText ? 'cursor-pointer' : 'pointer-events-none'
-				}`}
-				onClick={clearInput}
-			>
-				{hasText ? <XIcon className="size-5" /> : <SearchIcon className="size-5" />}
-			</button>
+			{hasText && (
+				<button
+					type="button"
+					aria-label="Clear search"
+					className="absolute right-2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+					onClick={clearInput}
+				>
+					<XIcon className="size-5" aria-hidden="true" />
+				</button>
+			)}
 		</div>
 	);
 }

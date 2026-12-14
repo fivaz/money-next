@@ -1,6 +1,5 @@
 'use client';
 import BudgetItem from '@/components/budget/BudgetItem';
-import BudgetFormButton from '@/components/budget/budget-form/BudgetFormButton';
 import { DragDropProvider } from '@dnd-kit/react';
 import { move } from '@dnd-kit/helpers';
 import { reorderBudgets } from '@/lib/budget/budget.actions';
@@ -67,8 +66,6 @@ export default function BudgetList() {
 
 					<MoneyText>{difference}</MoneyText>
 				</div>
-
-				<BudgetFormButton />
 			</div>
 
 			<ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">

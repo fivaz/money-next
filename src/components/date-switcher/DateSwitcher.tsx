@@ -1,5 +1,5 @@
 'use client';
-import { addMonths, format, isSameMonth, isSameYear, lastDayOfMonth, subMonths } from 'date-fns';
+import { addMonths, format, isSameMonth, lastDayOfMonth, subMonths } from 'date-fns';
 import { Calendar1Icon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { ChangeEvent, useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -18,21 +18,7 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 
 	const dateInput = useRef<HTMLInputElement>(null);
 
-	const desktopFormattedDate = useMemo(() => {
-		if (isSameYear(date, new Date())) {
-			return format(date, 'dd MMMM'); // e.g., "01 March"
-		} else {
-			return format(date, 'dd.MM.yyyy'); // e.g., "01.03.2025"
-		}
-	}, [date]);
-
-	const mobileFormattedDate = useMemo(() => {
-		if (isSameYear(date, new Date())) {
-			return format(date, 'dd.MM'); // e.g., "01.01"
-		} else {
-			return format(date, 'dd.MM.yy'); // e.g., "01.03.25"
-		}
-	}, [date]);
+	const formattedDate = useMemo(() => format(date, 'dd MMM yyyy'), [date]);
 
 	const handlePrevMonth = () => {
 		const target = subMonths(date, 1);
@@ -75,11 +61,11 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 	};
 
 	return (
-		<div className="relative flex items-center shadow-xs md:items-stretch">
+		<div className="relative inline-flex h-11 items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs md:h-9 dark:border-slate-700 dark:bg-slate-900">
 			<button
 				onClick={handlePrevMonth}
 				type="button"
-				className="flex h-11 w-12 items-center justify-center rounded-l-md border-y border-l border-gray-300 bg-white pr-1 text-gray-400 hover:text-gray-500 focus:relative md:h-9 md:w-9 md:pr-0 md:hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
+				className="flex w-8 items-center justify-center text-slate-400 hover:bg-slate-50 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-amber-500 md:w-9 dark:text-slate-400 dark:hover:bg-slate-800"
 			>
 				<span className="sr-only">Previous month</span>
 				<ChevronLeftIcon className="size-5" aria-hidden="true" />
@@ -87,11 +73,10 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 			<button
 				onClick={showDatePicker}
 				type="button"
-				className="flex h-11 items-center gap-2 border-y border-gray-300 bg-white text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-gray-500 focus:relative md:h-9 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
+				className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-amber-500 dark:text-slate-200 dark:hover:bg-slate-800"
 			>
-				<Calendar1Icon className="size-4" aria-hidden="true" />
-				<span className="hidden md:block">{desktopFormattedDate}</span>
-				<span className="block md:hidden">{mobileFormattedDate}</span>
+				<Calendar1Icon className="size-4 text-slate-400" aria-hidden="true" />
+				<span>{formattedDate}</span>
 			</button>
 			<input
 				ref={dateInput}
@@ -103,7 +88,7 @@ export default function DateSwitcher({}: DateSwitcherClientProps) {
 			<button
 				onClick={handleNextMonth}
 				type="button"
-				className="flex h-11 w-12 items-center justify-center rounded-r-md border-y border-r border-gray-300 bg-white pl-1 text-gray-400 hover:text-gray-500 focus:relative md:h-9 md:w-9 md:pl-0 md:hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
+				className="flex w-8 items-center justify-center text-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-amber-500 md:w-9 dark:text-slate-400 dark:hover:bg-slate-800"
 			>
 				<span className="sr-only">Next month</span>
 				<ChevronRightIcon className="size-5" aria-hidden="true" />

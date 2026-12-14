@@ -7,9 +7,16 @@ import { Source } from '@/lib/source/source.model';
 
 type SourceFormButtonProps = PropsWithChildren<{
 	source?: Source;
+	className?: string;
+	size?: string;
 }>;
 
-export default function SourceFormButton({ children, source }: SourceFormButtonProps) {
+export default function SourceFormButton({
+	children,
+	source,
+	className,
+	size,
+}: SourceFormButtonProps) {
 	const [isOpen, setIsOpen] = useState(false);
 
 	const closeDialog = () => setIsOpen(false);
@@ -19,6 +26,8 @@ export default function SourceFormButton({ children, source }: SourceFormButtonP
 		<>
 			<Button
 				onClick={openDialog}
+				className={className}
+				size={size}
 				disabled={(source?.id ?? 0) < 0}
 				color={source ? 'default' : 'primary'}
 			>

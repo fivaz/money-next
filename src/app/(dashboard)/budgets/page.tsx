@@ -1,6 +1,11 @@
 import { getCurrentMonthBudgetsWithDetails } from '@/lib/budget/budget.actions';
 import BudgetList from '@/components/budget/BudgetList';
 import PageHeader from '@/components/PageHeader';
+import BudgetFormButton from '@/components/budget/budget-form/BudgetFormButton';
+import PageHeaderCreateContent, {
+	headerActionSize,
+	headerPrimaryClass,
+} from '@/components/PageHeaderCreateContent';
 import { BudgetListProvider } from '@/lib/budget/BudgetListProvider';
 import BudgetListSkeleton from '@/components/budget/BudgetListSkeleton';
 import { Suspense } from 'react';
@@ -19,12 +24,17 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
 
 	return (
 		<main className="flex flex-col gap-5">
-			<PageHeader
-				eyebrow="Make room for what matters"
-				title="Budgets"
-				description="Keep track of your spending, one budget at a time."
-			/>
 			<BudgetListProvider initialItems={budgets}>
+				<PageHeader
+					eyebrow="Make room for what matters"
+					title="Budgets"
+					description="Keep track of your spending, one budget at a time."
+					actions={
+						<BudgetFormButton className={headerPrimaryClass} size={headerActionSize}>
+							<PageHeaderCreateContent kind="budget" />
+						</BudgetFormButton>
+					}
+				/>
 				<Suspense fallback={<BudgetListSkeleton />}>
 					<BudgetList />
 				</Suspense>

@@ -4,6 +4,10 @@ import SourceList from '@/components/source/SourceList';
 import SourceSummary from '@/components/source/SourceSummary';
 import SourceFormButton from '@/components/source/source-form/SourceFormButton';
 import PageHeader from '@/components/PageHeader';
+import PageHeaderCreateContent, {
+	headerActionSize,
+	headerPrimaryClass,
+} from '@/components/PageHeaderCreateContent';
 import { SourceListProvider } from '@/lib/source/SourceListProvider';
 import { COOKIE } from '@/lib/const';
 
@@ -28,10 +32,12 @@ export default async function SourcesPage({ searchParams }: Props) {
 					eyebrow="Plan what comes in"
 					title="Sources"
 					description="Track expected income as it changes over time."
+					actions={
+						<SourceFormButton className={headerPrimaryClass} size={headerActionSize}>
+							<PageHeaderCreateContent kind="source" />
+						</SourceFormButton>
+					}
 				/>
-				<div className="flex justify-end">
-					<SourceFormButton />
-				</div>
 				<p className="text-sm text-gray-500 dark:text-gray-400">
 					Showing the latest value for each source on or before the selected date.
 				</p>

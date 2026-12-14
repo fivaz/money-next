@@ -17,6 +17,7 @@ import {
 	X,
 } from 'lucide-react';
 import Button from '@/components/Button';
+import { headerActionSize } from '@/components/PageHeaderCreateContent';
 import { usePrompt } from '@/components/Prompt/PromptContext';
 import { Dialog, DialogTitle } from '@/components/base/dialog';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
@@ -62,7 +63,13 @@ async function fingerprint(value: string) {
 	return [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-export default function StatementImport({ accounts }: { accounts: Account[] }) {
+export default function StatementImport({
+	accounts,
+	headerAction = false,
+}: {
+	accounts: Account[];
+	headerAction?: boolean;
+}) {
 	const router = useRouter();
 	const { createPrompt } = usePrompt();
 	const [open, setOpen] = useState(false),
@@ -308,6 +315,8 @@ export default function StatementImport({ accounts }: { accounts: Account[] }) {
 	return (
 		<>
 			<Button
+				size={headerAction ? headerActionSize : undefined}
+				aria-label="Import statement"
 				onClick={() => {
 					setError('');
 					setMessage('');
@@ -315,8 +324,10 @@ export default function StatementImport({ accounts }: { accounts: Account[] }) {
 				}}
 				disabled={!accounts.length}
 			>
-				<FileUp className="size-5" />
-				<span>Import statement</span>
+				<FileUp className="size-4" aria-hidden="true" />
+				<span className={headerAction ? 'sr-only whitespace-nowrap md:not-sr-only' : undefined}>
+					Import statement
+				</span>
 			</Button>
 			<Dialog open={open} onClose={closeForm} size="5xl" className="overflow-hidden !p-0">
 				<div className="flex max-h-[92vh] flex-col">

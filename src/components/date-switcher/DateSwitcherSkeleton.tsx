@@ -5,28 +5,30 @@ import { Skeleton } from '@/components/Skeleton';
 type DateSwitcherClientProps = {};
 export default function DateSwitcherSkeleton({}: DateSwitcherClientProps) {
 	return (
-		<div className="relative flex items-center rounded-md shadow-xs md:items-stretch">
+		<div className="relative inline-flex h-11 items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs md:h-9 dark:border-slate-700 dark:bg-slate-900">
 			<button
 				disabled
 				type="button"
-				className="flex h-9 w-12 items-center justify-center rounded-l-md border-y border-l border-gray-300 bg-white pr-1 text-gray-400 hover:text-gray-500 focus:relative md:w-9 md:pr-0 md:hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
+				aria-label="Previous month"
+				className="flex w-8 items-center justify-center text-slate-400 md:w-9"
 			>
-				<ChevronLeftIcon className="size-5" />
+				<ChevronLeftIcon className="size-5" aria-hidden="true" />
 			</button>
 			<button
 				disabled
 				type="button"
-				className="flex h-9 items-center gap-2 border-y border-gray-300 bg-white text-sm font-semibold text-gray-900 hover:bg-gray-50 hover:text-gray-500 focus:relative dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
+				aria-label="Selected date"
+				className="flex items-center gap-1.5"
 			>
-				<Calendar1Icon className="size-4" aria-hidden="true" />
-				<Skeleton className="w-6 sm:w-14" />
+				<Calendar1Icon className="size-4 text-slate-400" aria-hidden="true" />
+				<Skeleton className="w-20" />
 			</button>
 			<button
 				disabled
 				type="button"
-				className="flex h-9 w-12 items-center justify-center rounded-r-md border-y border-r border-gray-300 bg-white pl-1 text-gray-400 hover:text-gray-500 focus:relative md:w-9 md:pl-0 md:hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-400"
+				aria-label="Next month"
+				className="flex w-8 items-center justify-center text-slate-400 md:w-9"
 			>
-				<span className="sr-only">Next month</span>
 				<ChevronRightIcon className="size-5" aria-hidden="true" />
 			</button>
 		</div>
