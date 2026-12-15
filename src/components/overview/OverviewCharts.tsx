@@ -40,6 +40,7 @@ import {
 import type { Account } from '@/lib/account/account.model';
 import type { BudgetTag } from '@/lib/budget-tags/budget-tags.model';
 import { fetchMonthlyBudgetPlans, visiblePlannedBudget } from '@/lib/overview/budget-plans';
+import { fetchBudgetHistory } from '@/lib/overview/budget-history';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
 import IconView from '@/components/icon-picker/IconView';
 import { useActualBalance } from '@/lib/balance/balance.utils';
@@ -180,6 +181,7 @@ export default function OverviewCharts({
 	const [trendRange, setTrendRange] = useState<ChartRange>(6);
 	const [balanceRange, setBalanceRange] = useState<ChartRange>(6);
 	const [budgetRange, setBudgetRange] = useState<ChartRange>(6);
+	const [budgetHistoryRange, setBudgetHistoryRange] = useState<ChartRange>(6);
 	const [budgetGrouping, setBudgetGrouping] = useState<'budget' | 'tag'>('budget');
 	const [hiddenSpendingSeries, setHiddenSpendingSeries] = useState<string[]>([]);
 	const [trendAccount, setTrendAccount] = useState<AccountSelection>(accounts[0]?.id ?? null);
@@ -233,6 +235,18 @@ export default function OverviewCharts({
 	);
 	const visible = trend.months.slice(-trendRange);
 	const monthlyFigures = trend.months.filter((month) => trend.activeMonths.includes(month.month));
+	const budgetHistoryDates = useMemo(
+		() => periods.slice(-budgetHistoryRange).map((period) => period.cutoff),
+		[periods, budgetHistoryRange],
+	);
+	const {
+		data: budgetHistory,
+		error: budgetHistoryError,
+		isLoading: budgetHistoryLoading,
+		mutate: retryBudgetHistory,
+	} = useSWR(['overview-budget-history', budgetHistoryDates] as const, ([, dates]) =>
+		fetchBudgetHistory(dates),
+	);
 	const visiblePeriods = useMemo(() => periods.slice(-balanceRange), [periods, balanceRange]);
 	const balanceMovements = useMemo(
 		() =>
@@ -1021,6 +1035,141 @@ export default function OverviewCharts({
 						</li>
 					))}
 				</ul>
+			</section>
+
+			<section
+				className={clsx(card, 'order-5 lg:col-span-5')}
+				aria-labelledby="budget-history-title"
+			>
+				<h2
+					id="budget-history-title"
+					className="text-lg font-semibold text-gray-900 dark:text-white"
+				>
+					Budget remaining over time
+				</h2>
+				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+					Available budget including rollover, minus paid budgeted spending across all accounts.
+					Each point covers the whole month, as on the Budgets page.
+				</p>
+				<ChartRangeControl
+					label="Budget remaining time range"
+					value={budgetHistoryRange}
+					onChange={setBudgetHistoryRange}
+				/>
+				{budgetHistoryLoading ? (
+					<div role="status" aria-label="Loading budget history">
+						<ChartPlaceholder className="h-72 sm:h-80" />
+					</div>
+				) : budgetHistoryError ? (
+					<p className="mt-4 text-sm text-red-600" role="alert">
+						Could not load budget history.{' '}
+						<button
+							type="button"
+							className="font-semibold underline"
+							onClick={() => void retryBudgetHistory()}
+						>
+							Retry
+						</button>
+					</p>
+				) : (
+					budgetHistory && (
+						<>
+							<div className="mt-4 overflow-x-auto">
+								<div
+									className="h-72 sm:h-80"
+									style={{ minWidth: Math.max(500, budgetHistoryRange * 65) }}
+								>
+									<Bar
+										data={{
+											labels: budgetHistory.map((item) => monthLabel(item.month)),
+											datasets: [
+												{
+													label: 'Available budget',
+													data: budgetHistory.map((item) => item.available),
+													backgroundColor: '#d97706',
+													borderRadius: 3,
+												},
+												{
+													label: 'Budgeted spending',
+													data: budgetHistory.map((item) => item.spent),
+													backgroundColor: '#94a3b8',
+													borderRadius: 3,
+												},
+												{
+													label: 'Remaining',
+													data: budgetHistory.map((item) => item.remaining),
+													backgroundColor: budgetHistory.map((item) =>
+														item.remaining < 0 ? '#e11d48' : '#0d9488',
+													),
+													borderRadius: 3,
+												},
+											],
+										}}
+										options={{
+											responsive: true,
+											maintainAspectRatio: false,
+											interaction: { mode: 'index', intersect: false },
+											plugins: {
+												legend: {
+													position: 'bottom',
+													labels: { usePointStyle: true, boxWidth: 8, padding: 18 },
+												},
+												tooltip: {
+													callbacks: {
+														label: (ctx) => `${ctx.dataset.label}: ${currency(ctx.parsed.y ?? 0)}`,
+													},
+												},
+											},
+											scales: {
+												x: { grid: { display: false } },
+												y: {
+													beginAtZero: true,
+													ticks: { callback: (value) => currency(Number(value)) },
+													grid: { color: 'rgba(148,163,184,0.14)' },
+												},
+											},
+										}}
+										aria-label="Available budget, spending and remaining by month"
+										role="img"
+									/>
+								</div>
+							</div>
+							<details className="mt-4">
+								<summary className="cursor-pointer text-sm font-semibold">Budget figures</summary>
+								<div className="mt-2 overflow-x-auto">
+									<table className="w-full text-left text-sm">
+										<caption className="sr-only">
+											Monthly budget figures across all accounts
+										</caption>
+										<thead>
+											<tr>
+												<th>Month</th>
+												<th>Available</th>
+												<th>Spent</th>
+												<th>Remaining</th>
+											</tr>
+										</thead>
+										<tbody>
+											{budgetHistory.map((item) => (
+												<tr
+													key={item.month}
+													className="border-t border-gray-100 dark:border-gray-700"
+												>
+													<th scope="row" className="py-2 pr-4 font-medium">
+														{monthLabel(item.month)}
+													</th>
+													<td className="py-2 pr-4">{currency(item.available)}</td>
+													<td className="py-2 pr-4">{currency(item.spent)}</td>
+													<td className="py-2">{currency(item.remaining)}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							</details>
+						</>
+					)
+				)}
 			</section>
 
 			<details className={clsx(card, 'order-5 lg:col-span-5')}>

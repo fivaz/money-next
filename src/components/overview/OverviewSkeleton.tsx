@@ -68,6 +68,7 @@ export default function OverviewSkeleton() {
 					<ChartCard pie className="lg:col-span-2" />
 					<ChartCard className="lg:col-span-5" />
 					<ChartCard className="lg:col-span-5" />
+					<ChartCard className="lg:col-span-5" />
 				</div>
 				<div className={card}>
 					<Skeleton className="h-5 w-48" />

@@ -34,7 +34,9 @@ export const mutateTransactions = (
 	void mutate(
 		(key) =>
 			(Array.isArray(key) &&
-				(key[0] === 'account-balance-history' || key[0] === 'combined-balance-history')) ||
+				(key[0] === 'account-balance-history' ||
+					key[0] === 'combined-balance-history' ||
+					key[0] === 'overview-budget-history')) ||
 			(typeof key === 'string' &&
 				/^(\/?api\/)(budgets(?:\/|\?)|budgeted-spent(?:\?|$)|accounts\/|transactions\/overview(?:\?|$)|balance(?:\/|\?|$))/.test(
 					key,

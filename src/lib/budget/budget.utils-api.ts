@@ -31,6 +31,7 @@ export const mutateBudgets = (_asOf: string) => {
 	void mutate(
 		(key) =>
 			(typeof key === 'string' && key.startsWith(`/api/${API.BUDGETS}?`)) ||
-			(Array.isArray(key) && key[0] === 'overview-budget-plans'),
+			(Array.isArray(key) &&
+				(key[0] === 'overview-budget-plans' || key[0] === 'overview-budget-history')),
 	);
 };
