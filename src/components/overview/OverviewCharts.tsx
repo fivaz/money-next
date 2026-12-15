@@ -460,8 +460,7 @@ export default function OverviewCharts({
 					Account balance over time
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Paid balance at the end of each month, and on the selected date for the latest month. The
-					dotted line marks CHF 0.
+					Paid balance at the end of each month, and on the selected date for the latest month.
 				</p>
 				<ChartRangeControl
 					label="Account balance time range"
