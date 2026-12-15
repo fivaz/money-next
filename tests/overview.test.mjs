@@ -141,6 +141,52 @@ assert.deepEqual(
 	{},
 );
 
+// Cash-flow charts can use reference dates without changing account balance movements.
+const referencePeriods = overviewMonths('2024-03-15', 3);
+const referenceTransactions = [
+	transaction({ amount: 1000, date: '2024-01-20T12:00:00Z', referenceDate: '2024-02-10' }),
+	transaction({ amount: -400, date: '2024-02-10T12:00:00Z', referenceDate: '2024-01-20', isPaid: false }),
+	transaction({ amount: -100, date: '2024-02-29T23:30:00Z' }), // March in Zurich
+	transaction({ amount: -300, date: '2024-01-01T12:00:00Z', referenceDate: '2024-02-10', spreadStart: '2024-01-01', spreadEnd: '2024-03-31' }),
+	transaction({ amount: -200, date: '2024-01-01T12:00:00Z', spreadStart: '2024-01-01', spreadEnd: '2024-03-31' }),
+	transaction({ amount: -999, date: '2024-01-01T12:00:00Z', referenceDate: '2024-03-20' }),
+];
+const referenced = summarizeMonths(referenceTransactions, referencePeriods, 'Europe/Zurich', 1, undefined, 'reference');
+assert.deepEqual(referenced.months.map(({ income, expense }) => [income, expense]), [
+	[0, 600], [1000, 500], [0, 300],
+]);
+assert.deepEqual(referenced.activeMonths, ['2024-01', '2024-02', '2024-03']);
+assert.deepEqual(
+	paidBalanceMovementTotals([referenceTransactions[0]], referencePeriods.slice(0, 1), 'UTC', 1),
+	{ incoming: 1000, outgoing: 0 },
+);
+
+const datedSplitTransfer = {
+	...splitTransfer,
+	allocations: [
+		{ budget, amount: 7000, referenceDate: '2024-01-20' },
+		{ budget: null, amount: 3000, referenceDate: '2024-03-10' },
+	],
+};
+const refSender = summarizeMonths([datedSplitTransfer], referencePeriods, 'UTC', 1, undefined, 'reference');
+const refReceiver = summarizeMonths([datedSplitTransfer], referencePeriods, 'UTC', 2, undefined, 'reference');
+assert.deepEqual(refSender.months.map((month) => month.expense), [7000, 0, 3000]);
+assert.deepEqual(refReceiver.months.map((month) => month.income), [7000, 0, 3000]);
+const partiallyDatedSplit = {
+	...datedSplitTransfer,
+	allocations: [datedSplitTransfer.allocations[0], { budget: null, amount: 3000 }],
+};
+assert.deepEqual(
+	summarizeMonths([partiallyDatedSplit], referencePeriods, 'UTC', 1, undefined, 'reference')
+		.months.map((month) => month.expense),
+	[7000, 3000, 0],
+);
+assert.deepEqual(
+	summarizeMonths([datedSplitTransfer], referencePeriods, 'UTC', undefined, [1, 2], 'reference')
+		.months.map((month) => month.delta),
+	[0, 0, 0],
+);
+
 const normal = incomeBreakdown(10000, [{ id: '12', name: 'Food', amount: 2500 }]);
 assert.equal(normal.remaining, 7500);
 assert.equal(normal.items[0].percentage, 25);

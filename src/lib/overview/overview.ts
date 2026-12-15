@@ -33,13 +33,14 @@ export type BudgetContribution = {
 };
 export type MonthlyBudgetContributions = { month: string; items: BudgetContribution[] };
 
-/** Calculate cash-flow dates and budget dates independently, in the user's timezone. */
+/** Summarize account movements and budget contributions in the user's timezone. */
 export function summarizeMonths(
 	transactions: OverviewTransaction[],
 	periods: OverviewPeriod[],
 	timezone: string,
 	accountId?: number,
 	combinedAccountIds?: readonly number[],
+	movementDate: 'transaction' | 'reference' = 'transaction',
 ): {
 	months: OverviewMonth[];
 	activeMonths: string[];
@@ -83,11 +84,24 @@ export function summarizeMonths(
 			expense = 0,
 			hasTransactions = false;
 		for (const transaction of eligible) {
-			if (!occursInPeriod(transaction, month, cutoff, dates.get(transaction)!)) continue;
-			hasTransactions = true;
-			const amount = amountForAccount(transaction);
-			if (amount > 0) income += amount;
-			if (amount < 0) expense -= amount;
+			const accountAmount = amountForAccount(transaction);
+			const addMovement = (amount: number) => {
+				hasTransactions = true;
+				if (amount > 0) income += amount;
+				if (amount < 0) expense -= amount;
+			};
+			const occurs = (reference: string | null | undefined) =>
+				reference
+					? reference >= `${month}-01` && reference <= cutoff
+					: occursInPeriod(transaction, month, cutoff, dates.get(transaction)!);
+			if (movementDate === 'reference' && (transaction.allocations?.length ?? 0) > 1) {
+				for (const part of transaction.allocations!) {
+					if (occurs(part.referenceDate || transaction.referenceDate))
+						addMovement(Math.sign(accountAmount) * part.amount);
+				}
+			} else if (occurs(movementDate === 'reference' ? transaction.referenceDate : null)) {
+				addMovement(accountAmount);
+			}
 		}
 		if (hasTransactions) activeMonths.push(month);
 		return { month, income, expense, delta: income - expense, budgets: {} };

@@ -205,6 +205,7 @@ export default function OverviewCharts({
 				timezone,
 				typeof selectedTrend === 'number' ? selectedTrend : undefined,
 				selectedTrend === 'all' ? accountIds : undefined,
+				'reference',
 			),
 		[transactions, periods, timezone, selectedTrend, accountIds],
 	);
@@ -579,7 +580,7 @@ export default function OverviewCharts({
 					Income, expenses and delta
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Delta is income minus expenses.
+					Delta is income minus expenses. Reference dates are used when available.
 				</p>
 				<ChartRangeControl
 					label="Income, expenses and delta time range"
