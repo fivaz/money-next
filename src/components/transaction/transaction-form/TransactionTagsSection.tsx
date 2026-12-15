@@ -92,9 +92,9 @@ export default function TransactionTagsSection({
 					{tags
 						.filter((tag) => !selected.includes(tag.id))
 						.map((tag) => (
-							<ListboxOption key={tag.id} value={tag.id}>
+							<ListboxOption key={tag.id} value={tag.id} className="gap-2">
 								<span
-									className="inline-block size-2 rounded-full"
+									className="inline-block size-2 shrink-0 rounded-full"
 									style={{ backgroundColor: tag.color }}
 								/>{' '}
 								{tag.name}
