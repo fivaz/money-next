@@ -14,6 +14,7 @@ import clsx from 'clsx';
 import { useState } from 'react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import DragHandle from '@/components/DragHandle';
+import DropTargetIndicator from '@/components/DropTargetIndicator';
 import AccountFormButton from '@/components/accounts/account-form/AccountFormButton';
 import TransactionFormButton from '@/components/transaction/transaction-form/TransactionFormButton';
 import { TransactionListProvider } from '@/lib/transaction/provider/TransactionListProvider';
@@ -31,10 +32,22 @@ type AccountItemProps = {
 	asOf: string;
 	open: boolean;
 	onToggle: () => void;
+	dragging: boolean;
 };
 
-export default function AccountItem({ account, index, asOf, open, onToggle }: AccountItemProps) {
-	const { ref, handleRef, isDragging } = useSortable({ id: account.id, index });
+export default function AccountItem({
+	account,
+	index,
+	asOf,
+	open,
+	onToggle,
+	dragging,
+}: AccountItemProps) {
+	const { ref, handleRef, isDragging } = useSortable({
+		id: account.id,
+		index,
+		data: { name: account.name },
+	});
 
 	const { data: initialTransactions, isLoading } = useAccountTransactions(account.id, asOf);
 
@@ -58,10 +71,11 @@ export default function AccountItem({ account, index, asOf, open, onToggle }: Ac
 			<li
 				ref={ref}
 				className={clsx(
-					'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]',
+					'relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]',
 					isDragging && 'ring-2 ring-amber-500',
 				)}
 			>
+				{dragging && <DropTargetIndicator active={isDragging} />}
 				<div className="flex flex-col gap-2 border-b border-slate-200 bg-[#f7f9fb] p-4 dark:border-slate-700 dark:bg-[#253243]">
 					<div className="flex flex-col justify-between gap-1 md:flex-row">
 						<div className="flex items-center gap-2 truncate">
@@ -69,7 +83,6 @@ export default function AccountItem({ account, index, asOf, open, onToggle }: Ac
 								handleRef={handleRef}
 								label={`Reorder account ${account.name}`}
 								disabled={account.id < 0}
-								showLabel
 							/>
 							<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
 								<IconView className="size-5" name={account.icon} />

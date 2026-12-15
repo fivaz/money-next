@@ -1,6 +1,7 @@
 'use client';
 import BudgetItem from '@/components/budget/BudgetItem';
-import { DragDropProvider } from '@dnd-kit/react';
+import { DragDropProvider, DragOverlay } from '@dnd-kit/react';
+import DragPreview from '@/components/DragPreview';
 import { move } from '@dnd-kit/helpers';
 import { reorderBudgets } from '@/lib/budget/budget.actions';
 import { useBudgetList } from '@/lib/budget/BudgetListProvider';
@@ -13,15 +14,27 @@ import { formatMoney } from '@/lib/shared/utils';
 import { getTotalAccumulativeAmount, getTotalAmount } from '@/lib/budget/budget.utils';
 import { useBudgetedSpent } from '@/lib/balance/balance.utils';
 import { useBudgetTags } from '@/lib/budget-tags/budget-tags.client';
+import { useState } from 'react';
 
 export default function BudgetList() {
 	const { updateList, items: budgets } = useBudgetList();
 	const { data: tags = [] } = useBudgetTags();
+	const [openIds, setOpenIds] = useState<Set<number>>(() => new Set());
+	const [dragging, setDragging] = useState(false);
+	const toggleBudget = (id: number) => {
+		setOpenIds((current) => {
+			const next = new Set(current);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	};
 
 	const asOf = useAsOf();
 	const budgetedSpent = useBudgetedSpent(asOf);
 
 	const handleDragEnd = (event: Parameters<typeof move>[1]) => {
+		setDragging(false);
 		if (('canceled' in event && event.canceled) || budgets.some((item) => item.id < 0)) return;
 		const newBudgets = move(budgets, event);
 		updateList(newBudgets);
@@ -70,21 +83,31 @@ export default function BudgetList() {
 				</div>
 			</div>
 
-			<ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-				<DragDropProvider onDragEnd={handleDragEnd}>
+			<DragDropProvider
+				onBeforeDragStart={() => setOpenIds(new Set())}
+				onDragStart={() => setDragging(true)}
+				onDragEnd={handleDragEnd}
+			>
+				<ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 					{budgets.map((budget, index) => (
 						<BudgetItem
 							index={index}
 							key={budget.id}
 							budget={budget}
 							asOf={asOf}
+							open={openIds.has(budget.id)}
+							onToggle={() => toggleBudget(budget.id)}
+							dragging={dragging}
 							tags={tags.filter((tag) =>
 								budget.tagIds ? budget.tagIds.includes(tag.id) : tag.budgetIds.includes(budget.id),
 							)}
 						/>
 					))}
-				</DragDropProvider>
-			</ul>
+				</ul>
+				<DragOverlay>
+					{(source) => <DragPreview name={String(source.data.name ?? 'Budget')} />}
+				</DragOverlay>
+			</DragDropProvider>
 		</div>
 	);
 }

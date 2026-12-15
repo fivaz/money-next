@@ -5,12 +5,14 @@ import { useAccountList } from '@/lib/account/useAccountList';
 import { useAsOf } from '@/lib/shared/date.utils.client';
 import { move } from '@dnd-kit/helpers';
 import { reorderAccounts } from '@/lib/account/account.actions';
-import { DragDropProvider } from '@dnd-kit/react';
+import { DragDropProvider, DragOverlay } from '@dnd-kit/react';
+import DragPreview from '@/components/DragPreview';
 import { useState } from 'react';
 
 export default function AccountList() {
 	const { accounts, setAccounts } = useAccountList();
 	const [collapsedIds, setCollapsedIds] = useState<Set<number>>(() => new Set());
+	const [dragging, setDragging] = useState(false);
 
 	const asOf = useAsOf();
 	const toggleAccount = (id: number) => {
@@ -23,6 +25,7 @@ export default function AccountList() {
 	};
 
 	const handleDragEnd = (event: Parameters<typeof move>[1]) => {
+		setDragging(false);
 		if (('canceled' in event && event.canceled) || accounts.some((item) => item.id < 0)) return;
 		const newAccounts = move(accounts, event);
 		setAccounts(newAccounts);
@@ -31,11 +34,12 @@ export default function AccountList() {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<ul className="space-y-4">
-				<DragDropProvider
-					onBeforeDragStart={() => setCollapsedIds(new Set(accounts.map((account) => account.id)))}
-					onDragEnd={handleDragEnd}
-				>
+			<DragDropProvider
+				onBeforeDragStart={() => setCollapsedIds(new Set(accounts.map((account) => account.id)))}
+				onDragStart={() => setDragging(true)}
+				onDragEnd={handleDragEnd}
+			>
+				<ul className="space-y-4">
 					{accounts.map((account, index) => (
 						<AccountItem
 							index={index}
@@ -44,10 +48,14 @@ export default function AccountList() {
 							asOf={asOf}
 							open={!collapsedIds.has(account.id)}
 							onToggle={() => toggleAccount(account.id)}
+							dragging={dragging}
 						/>
 					))}
-				</DragDropProvider>
-			</ul>
+				</ul>
+				<DragOverlay>
+					{(source) => <DragPreview name={String(source.data.name ?? 'Account')} />}
+				</DragOverlay>
+			</DragDropProvider>
 		</div>
 	);
 }
