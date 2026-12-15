@@ -838,15 +838,26 @@ export default function OverviewCharts({
 									</button>
 								);
 							})}
-							{spendingGroups.some((group) => hiddenSpendingSeries.includes(group.id)) && (
-								<button
-									type="button"
-									onClick={() => setHiddenSpendingSeries([])}
-									className="min-h-9 rounded-lg px-2 text-sm font-semibold text-amber-700 underline hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-amber-400"
-								>
-									Show all
-								</button>
-							)}
+							<button
+								type="button"
+								onClick={() => setHiddenSpendingSeries([])}
+								disabled={!spendingGroups.some((group) => hiddenSpendingSeries.includes(group.id))}
+								className="min-h-9 rounded-lg px-2 text-sm font-semibold text-amber-700 underline hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:opacity-40 dark:text-amber-400"
+							>
+								Show all
+							</button>
+							<button
+								type="button"
+								onClick={() =>
+									setHiddenSpendingSeries((current) => [
+										...new Set([...current, ...spendingGroups.map((group) => group.id)]),
+									])
+								}
+								disabled={spendingGroups.every((group) => hiddenSpendingSeries.includes(group.id))}
+								className="min-h-9 rounded-lg px-2 text-sm font-semibold text-amber-700 underline hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:opacity-40 dark:text-amber-400"
+							>
+								Hide all
+							</button>
 						</div>
 						<p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
 							Select × to hide a series. Select + to restore it.
