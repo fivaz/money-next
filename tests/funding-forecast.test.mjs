@@ -177,24 +177,29 @@ assert.deepEqual(
 	[60, 59],
 );
 
-// Range buttons change the forward horizon while retaining the opening history.
-for (const [months, end] of [
-	[6, '2027-06-14'],
-	[12, '2027-12-14'],
-	[18, '2028-06-14'],
+// Each range has equal calendar-month periods before and after the selected date.
+for (const [months, historyStart, openingDate, end] of [
+	[6, '2026-09-14', '2026-09-13', '2027-03-14'],
+	[12, '2026-06-14', '2026-06-13', '2027-06-14'],
+	[18, '2026-03-14', '2026-03-13', '2027-09-14'],
 ]) {
-	assert.deepEqual(forecastWindow('2026-12-14', months), {
-		historyStart: '2026-09-01',
-		openingDate: '2026-08-31',
-		end,
-	});
+	assert.deepEqual(forecastWindow('2026-12-14', months), { historyStart, openingDate, end });
 }
-assert.equal(forecastWindow('2028-08-31', 6).end, '2029-02-28');
+assert.deepEqual(forecastWindow('2028-08-31', 6), {
+	historyStart: '2028-05-31',
+	openingDate: '2028-05-30',
+	end: '2028-11-30',
+});
+assert.deepEqual(forecastWindow('2028-08-31', 12), {
+	historyStart: '2028-02-29',
+	openingDate: '2028-02-28',
+	end: '2029-02-28',
+});
 
 const rangeTransactions = [
 	tx(101, -1000, '2027-01-15', 4, null, false),
-	tx(102, -2000, '2027-11-15', 4, null, false),
-	tx(103, -3000, '2028-03-15', 4, null, false),
+	tx(102, -2000, '2027-05-15', 4, null, false),
+	tx(103, -3000, '2027-08-15', 4, null, false),
 ];
 for (const [months, expectedOutgoing, expectedBalance] of [
 	[6, 1000, 99000],
@@ -215,3 +220,33 @@ for (const [months, expectedOutgoing, expectedBalance] of [
 	assert.equal(forecast.outgoing, expectedOutgoing);
 	assert.equal(forecast.projected.balance, expectedBalance);
 }
+
+// The full first day is included and the day after the end is excluded.
+const centeredWindow = forecastWindow('2026-12-14', 12);
+const boundaryTransactions = [
+	tx(201, -100, '2026-06-13', 4, null),
+	tx(202, -200, '2026-06-14', 4, null),
+	tx(203, -300, '2027-06-14', 4, null, false),
+	tx(204, -400, '2027-06-15', 4, null, false),
+];
+const centered = fundingForecast(
+	boundaryTransactions,
+	4,
+	centeredWindow.historyStart,
+	'2026-12-14',
+	centeredWindow.end,
+	1000,
+	800,
+	'UTC',
+);
+assert.deepEqual(
+	centered.actual.map((event) => event.transaction.id),
+	[202],
+);
+assert.deepEqual(
+	centered.future.map((event) => event.transaction.id),
+	[203],
+);
+assert.equal(centered.historyMatches, true);
+assert.equal(centered.outgoing, 300);
+console.log('Centered date ranges, month-end clamping, and boundary transactions passed.');

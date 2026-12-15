@@ -14,6 +14,7 @@ import {
 	Legend,
 	type ChartData,
 	type ChartOptions,
+	type Plugin,
 } from 'chart.js';
 import clsx from 'clsx';
 import type { Account } from '@/lib/account/account.model';
@@ -26,7 +27,6 @@ import {
 import {
 	forecastWindow,
 	fundingForecast,
-	shiftMonths,
 	type ForecastTransaction,
 } from '@/lib/overview/funding-forecast';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
@@ -75,7 +75,7 @@ export default function FundingForecast({
 	const { historyStart, openingDate, end } = forecastWindow(asOf, range);
 	const dates = useMemo(() => [openingDate, asOf], [openingDate, asOf]);
 	const url = selected
-		? `/api/transactions/overview?from=${encodeURIComponent(historyStart)}&through=${encodeURIComponent(shiftMonths(asOf, 18))}`
+		? `/api/transactions/overview?from=${encodeURIComponent(historyStart)}&through=${encodeURIComponent(end)}`
 		: null;
 	const {
 		data: transactions,
@@ -116,7 +116,7 @@ export default function FundingForecast({
 	);
 	const graph = useMemo((): ChartData<'line', { x: number; y: number }[]> | null => {
 		if (!model || !balances) return null;
-		const actual = [{ x: endOfDay(dates[0]), y: balances[0] }];
+		const actual = [{ x: timestamp(historyStart), y: balances[0] }];
 		if (model.historyMatches) {
 			for (const point of model.history.points)
 				actual.push(
@@ -158,7 +158,7 @@ export default function FundingForecast({
 				{
 					label: 'Zero balance',
 					data: [
-						{ x: endOfDay(dates[0]), y: 0 },
+						{ x: timestamp(historyStart), y: 0 },
 						{ x: endOfDay(end), y: 0 },
 					],
 					borderColor: '#d6a338',
@@ -169,7 +169,28 @@ export default function FundingForecast({
 				},
 			],
 		};
-	}, [model, balances, dates, asOf, end]);
+	}, [model, balances, historyStart, asOf, end]);
+	const selectedDateMarker = useMemo<Plugin<'line'>>(
+		() => ({
+			id: 'fundingSelectedDate',
+			beforeDatasetsDraw(chart) {
+				const { chartArea, ctx, scales } = chart;
+				if (!chartArea || !scales.x) return;
+				const x = scales.x.getPixelForValue(endOfDay(asOf));
+				if (x < chartArea.left || x > chartArea.right) return;
+				ctx.save();
+				ctx.strokeStyle = '#94a3b8';
+				ctx.lineWidth = 1;
+				ctx.setLineDash([3, 4]);
+				ctx.beginPath();
+				ctx.moveTo(x, chartArea.top);
+				ctx.lineTo(x, chartArea.bottom);
+				ctx.stroke();
+				ctx.restore();
+			},
+		}),
+		[asOf],
+	);
 	const options: ChartOptions<'line'> = {
 		responsive: true,
 		maintainAspectRatio: false,
@@ -188,7 +209,7 @@ export default function FundingForecast({
 		scales: {
 			x: {
 				type: 'linear',
-				min: endOfDay(dates[0]),
+				min: timestamp(historyStart),
 				max: endOfDay(end),
 				grid: { display: false },
 				ticks: {
@@ -254,7 +275,7 @@ export default function FundingForecast({
 						</div>
 						<div>
 							<p className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-								Forecast horizon
+								Time range
 							</p>
 							<div
 								className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
@@ -316,14 +337,15 @@ export default function FundingForecast({
 								))}
 							</div>
 							<p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
-								History from {dateLabel(dates[0])} · Forecast from {dateLabel(asOf)} through{' '}
-								{dateLabel(end)}
+								History from {dateLabel(historyStart)} · Selected date {dateLabel(asOf)} · Forecast
+								through {dateLabel(end)}
 							</p>
 							<div className="mt-3 h-64 sm:h-80">
 								<Line
 									key={`${asOf}-${range}`}
 									data={graph}
 									options={options}
+									plugins={[selectedDateMarker]}
 									aria-label="Actual and projected account balance from transactions"
 									role="img"
 								/>

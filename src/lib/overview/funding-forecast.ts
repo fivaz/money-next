@@ -27,22 +27,20 @@ export function shiftMonths(date: string, months: number): string {
 	return first.toISOString().slice(0, 10);
 }
 
-export function forecastHistoryStart(asOf: string): string {
-	return shiftMonths(`${asOf.slice(0, 7)}-01`, -3);
-}
 export function previousDate(date: string): string {
 	const result = new Date(`${date}T00:00:00Z`);
 	result.setUTCDate(result.getUTCDate() - 1);
 	return result.toISOString().slice(0, 10);
 }
 
-/** Three months of past context followed by the chosen forward-looking horizon. */
+/** Center the selected date between equal calendar-month history and forecast ranges. */
 export function forecastWindow(asOf: string, months: number) {
-	const historyStart = forecastHistoryStart(asOf);
+	const halfRange = months / 2;
+	const historyStart = shiftMonths(asOf, -halfRange);
 	return {
 		historyStart,
 		openingDate: previousDate(historyStart),
-		end: shiftMonths(asOf, months),
+		end: shiftMonths(asOf, halfRange),
 	};
 }
 
