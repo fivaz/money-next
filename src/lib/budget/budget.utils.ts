@@ -1,4 +1,4 @@
-import { Budget } from '@/lib/budget/budget.model';
+import type { Budget } from '@/lib/budget/budget.model';
 
 export const buildBudget = (formData: FormData): Budget => {
 	return {
@@ -19,4 +19,7 @@ export const getTotalAmount = (budgets: Budget[]) =>
 	budgets.reduce((total, budget) => budget.amount + total, 0);
 
 export const getTotalAccumulativeAmount = (budgets: Budget[]) =>
-	budgets.reduce((total, budget) => (budget.accumulativeAmount || 0) + total, 0);
+	budgets.reduce(
+		(total, budget) => (budget.isAccumulative ? (budget.accumulativeAmount ?? 0) : 0) + total,
+		0,
+	);

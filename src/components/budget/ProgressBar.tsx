@@ -27,7 +27,7 @@ export default function ProgressBar({ budget, transactions }: ProgressBarProps) 
 	// Calculate total spent from transactions
 	const totalSpent = sumTransactions(transactions, budget.id, useAsOf());
 
-	const amount = budget.amount + (budget.accumulativeAmount || 0);
+	const amount = budget.amount + (budget.isAccumulative ? (budget.accumulativeAmount ?? 0) : 0);
 
 	// Calculate actual percentage (can exceed 100%)
 	const actualPercentage = amount > 0 ? Math.round((Math.abs(totalSpent) / amount) * 100) : null;

@@ -46,6 +46,7 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 	const initialMonth = asOf.slice(0, 7);
 	const [selectedMonth, setSelectedMonth] = useState(initialMonth);
 	const [baseAmount, setBaseAmount] = useState(budget?.baseAmount ?? budget?.amount ?? 0);
+	const [isAccumulative, setIsAccumulative] = useState(budget?.isAccumulative ?? false);
 	const [monthlyAmounts, setMonthlyAmounts] = useState<MonthlyBudgetAmount[]>(
 		budget?.monthlyAmounts ?? [],
 	);
@@ -72,6 +73,7 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 		e.preventDefault();
 		const newBudget = {
 			...buildBudget(new FormData(e.currentTarget)),
+			isAccumulative,
 			...(tags && !tagsError ? { tagIds: selectedTagIds } : {}),
 			baseAmount,
 			monthlyAmounts,
@@ -85,7 +87,7 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 		const tempId = temporaryId();
 		const optimistic = {
 			...newBudget,
-			accumulativeAmount: previous?.accumulativeAmount ?? newBudget.accumulativeAmount,
+			accumulativeAmount: newBudget.isAccumulative ? (previous?.accumulativeAmount ?? 0) : 0,
 		};
 		if (budget?.id) editItem(optimistic);
 		else if (visible) addItem({ ...optimistic, id: tempId });
@@ -228,10 +230,18 @@ export default function BudgetForm({ budget, isOpen, closeFormAction }: BudgetFo
 							className="sm:mb-2"
 							name="isAccumulative"
 							color="amber"
-							defaultChecked={budget?.isAccumulative ?? false}
+							checked={isAccumulative}
+							onChange={setIsAccumulative}
 						/>
 					</Field>
 				</div>
+
+				{isAccumulative && (
+					<p className="text-xs text-slate-500 dark:text-slate-400">
+						Without a start date, rollover begins in the first month with a transaction. An end date
+						is optional.
+					</p>
+				)}
 
 				<IconPicker name="icon" defaultValue={budget?.icon} />
 
