@@ -46,6 +46,7 @@ export default async function OverviewPage({ searchParams }: Props) {
 	const transactions = rawTransactions.map(
 		({
 			amount,
+			tagIds,
 			isPaid,
 			date,
 			referenceDate,
@@ -57,6 +58,7 @@ export default async function OverviewPage({ searchParams }: Props) {
 			allocations,
 		}) => ({
 			amount,
+			tagIds,
 			isPaid,
 			date,
 			referenceDate,

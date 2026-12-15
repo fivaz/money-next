@@ -294,7 +294,7 @@ export default function OverviewCharts({
 			},
 		],
 	};
-	const tagSpending = spendingByTag(visibleBudgets, tags, budget.categories);
+	const tagSpending = spendingByTag(budget.budgetContributions.slice(-budgetRange), tags);
 	const spendingGroups =
 		budgetGrouping === 'budget'
 			? usedCategories.map((category) => ({ ...category, color: '', kind: 'budget' as const }))
@@ -550,7 +550,7 @@ export default function OverviewCharts({
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
 					Paid expenses net of refunds, using reference dates when available.{' '}
 					{budgetGrouping === 'tag'
-						? 'Untagged budgets remain separate. Budgets with multiple tags appear in each group, so totals may overlap. Current tags apply to all shown months.'
+						? 'Untagged budgets remain separate. A transaction appears once per matching tag, so different tag totals may overlap. Current tags apply to all shown months.'
 						: 'Includes transactions without a budget.'}
 				</p>
 				<div

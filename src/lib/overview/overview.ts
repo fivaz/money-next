@@ -1,5 +1,6 @@
 export type OverviewTransaction = {
 	amount: number;
+	tagIds?: number[];
 	isPaid: boolean;
 	date: string;
 	referenceDate: string | null;
@@ -24,6 +25,13 @@ export type OverviewMonth = {
 };
 export type OverviewPeriod = { month: string; cutoff: string; end: string };
 export type BudgetCategory = { id: string; name: string };
+export type BudgetContribution = {
+	budgetId: string;
+	budgetName: string;
+	amount: number;
+	tagIds: number[];
+};
+export type MonthlyBudgetContributions = { month: string; items: BudgetContribution[] };
 
 /** Calculate cash-flow dates and budget dates independently, in the user's timezone. */
 export function summarizeMonths(
@@ -32,7 +40,12 @@ export function summarizeMonths(
 	timezone: string,
 	accountId?: number,
 	combinedAccountIds?: readonly number[],
-): { months: OverviewMonth[]; budgetMonths: OverviewMonth[]; categories: BudgetCategory[] } {
+): {
+	months: OverviewMonth[];
+	budgetMonths: OverviewMonth[];
+	categories: BudgetCategory[];
+	budgetContributions: MonthlyBudgetContributions[];
+} {
 	const categories = new Map<string, string>();
 	const formatter = new Intl.DateTimeFormat('en-CA', {
 		timeZone: timezone,
@@ -74,7 +87,9 @@ export function summarizeMonths(
 		}
 		return { month, income, expense, delta: income - expense, budgets: {} };
 	});
+	const budgetContributions: MonthlyBudgetContributions[] = [];
 	const budgetMonths = periods.map(({ month, end }) => {
+		const contributions: BudgetContribution[] = [];
 		const netByBudget: Record<string, number> = {};
 		const names = new Map<string, string>();
 		let income = 0;
@@ -96,7 +111,14 @@ export function summarizeMonths(
 					if (!inMonth || (!allocation.budget && amount >= 0)) continue;
 					const key = allocation.budget ? String(allocation.budget.id) : 'unbudgeted';
 					names.set(key, allocation.budget?.name || 'No budget');
-					netByBudget[key] = (netByBudget[key] || 0) + Math.sign(amount) * allocation.amount;
+					const value = Math.sign(amount) * allocation.amount;
+					netByBudget[key] = (netByBudget[key] || 0) + value;
+					contributions.push({
+						budgetId: key,
+						budgetName: allocation.budget?.name || 'No budget',
+						amount: value,
+						tagIds: transaction.tagIds ?? [],
+					});
 				}
 			} else {
 				if (!transaction.budget && amount >= 0) continue;
@@ -108,6 +130,12 @@ export function summarizeMonths(
 				const key = transaction.budget ? String(transaction.budget.id) : 'unbudgeted';
 				names.set(key, transaction.budget?.name || 'No budget');
 				netByBudget[key] = (netByBudget[key] || 0) + amount;
+				contributions.push({
+					budgetId: key,
+					budgetName: transaction.budget?.name || 'No budget',
+					amount,
+					tagIds: transaction.tagIds ?? [],
+				});
 			}
 		}
 		const budgets: Record<string, number> = {};
@@ -118,9 +146,15 @@ export function summarizeMonths(
 			expense -= net;
 			categories.set(key, names.get(key)!);
 		}
+		budgetContributions.push({ month, items: contributions });
 		return { month, income, expense, delta: income - expense, budgets };
 	});
-	return { months, budgetMonths, categories: [...categories].map(([id, name]) => ({ id, name })) };
+	return {
+		months,
+		budgetMonths,
+		categories: [...categories].map(([id, name]) => ({ id, name })),
+		budgetContributions,
+	};
 }
 
 function occursInPeriod(
@@ -185,11 +219,10 @@ export function incomeBreakdownForMonth(
 	);
 }
 
-/** Group tagged budgets under each tag while retaining every untagged budget separately. */
+/** Combine budget and transaction tags once per contribution, keeping untagged budgets separate. */
 export function spendingByTag(
-	months: OverviewMonth[],
+	months: MonthlyBudgetContributions[],
 	tags: { id: number; name: string; color: string; budgetIds: number[] }[],
-	categories: BudgetCategory[],
 ) {
 	const groups = tags.map((tag) => ({
 		id: `tag:${tag.id}`,
@@ -197,32 +230,35 @@ export function spendingByTag(
 		color: tag.color,
 		kind: 'tag' as const,
 	}));
-	const byBudget = new Map(categories.map((category) => [category.id, category.name]));
+	const validTags = new Set(tags.map((tag) => tag.id));
+	const budgetTags = new Map<number, number[]>();
+	for (const tag of tags)
+		for (const budgetId of tag.budgetIds) {
+			const ids = budgetTags.get(budgetId) ?? [];
+			ids.push(tag.id);
+			budgetTags.set(budgetId, ids);
+		}
 	const untagged = new Map<string, { id: string; name: string; color: string; kind: 'budget' }>();
-	const grouped = months.map((month) => {
-		const amounts: Record<string, number> = {};
-		for (const [budgetId, amount] of Object.entries(month.budgets)) {
-			const matches = tags.filter(
-				(tag) => budgetId !== 'unbudgeted' && tag.budgetIds.includes(Number(budgetId)),
-			);
-			if (!matches.length) {
-				const id = `budget:${budgetId}`;
-				untagged.set(id, {
-					id,
-					name:
-						byBudget.get(budgetId) ??
-						(budgetId === 'unbudgeted' ? 'No budget' : `Budget ${budgetId}`),
-					color: '',
-					kind: 'budget',
-				});
-				amounts[id] = (amounts[id] || 0) + amount;
+	const grouped = months.map(({ month, items }) => {
+		const net: Record<string, number> = {};
+		for (const item of items) {
+			const assigned = new Set([
+				...(budgetTags.get(Number(item.budgetId)) ?? []),
+				...item.tagIds.filter((id) => validTags.has(id)),
+			]);
+			if (!assigned.size) {
+				const id = `budget:${item.budgetId}`;
+				untagged.set(id, { id, name: item.budgetName, color: '', kind: 'budget' });
+				net[id] = (net[id] || 0) + item.amount;
 			}
-			for (const tag of matches) {
-				const id = `tag:${tag.id}`;
-				amounts[id] = (amounts[id] || 0) + amount;
+			for (const tagId of assigned) {
+				const id = `tag:${tagId}`;
+				net[id] = (net[id] || 0) + item.amount;
 			}
 		}
-		return { month: month.month, amounts };
+		const amounts: Record<string, number> = {};
+		for (const [id, amount] of Object.entries(net)) if (amount < 0) amounts[id] = -amount;
+		return { month, amounts };
 	});
 	return {
 		groups: [...groups, ...untagged.values()].filter((group) =>

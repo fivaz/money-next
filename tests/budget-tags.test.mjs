@@ -36,14 +36,10 @@ const data = [
 	tx({ amount: -400, budget: { id: 3, name: 'Other' }, isPaid: false }),
 ];
 const summary = summarizeMonths(data, periods, 'Europe/Zurich', 1);
-const grouped = spendingByTag(
-	summary.budgetMonths,
-	[
-		{ id: 11, name: 'Essential', color: '#112233', budgetIds: [1, 2] },
-		{ id: 12, name: 'Variable', color: '#223344', budgetIds: [1] },
-	],
-	summary.categories,
-);
+const grouped = spendingByTag(summary.budgetContributions, [
+	{ id: 11, name: 'Essential', color: '#112233', budgetIds: [1, 2] },
+	{ id: 12, name: 'Variable', color: '#223344', budgetIds: [1] },
+]);
 assert.deepEqual(grouped.months[0].amounts, {
 	'tag:11': 3000,
 	'budget:unbudgeted': 900,
@@ -55,7 +51,39 @@ assert.equal(grouped.groups.find((g) => g.id === 'budget:3').name, 'Other');
 assert.equal(grouped.groups.find((g) => g.id === 'budget:4').name, 'Leisure');
 assert.equal(grouped.groups.find((g) => g.id === 'budget:unbudgeted').name, 'No budget');
 assert.equal(summary.budgetMonths[1].expense, 10000, 'tag overlap must not change unique expenses');
-assert.deepEqual(spendingByTag([], [], []).groups, []);
+
+const tagged = summarizeMonths(
+	[
+		tx({ amount: -10000, budget: { id: 1, name: 'Food' }, tagIds: [11, 12] }),
+		tx({ amount: 2000, budget: { id: 1, name: 'Food' }, tagIds: [11, 12] }),
+		tx({ amount: -4000, budget: null, tagIds: [12] }),
+		tx({
+			amount: -3000,
+			budget: null,
+			tagIds: [11],
+			allocations: [
+				{ budget: { id: 1, name: 'Food' }, amount: 1000, referenceDate: '2026-02-01' },
+				{ budget: { id: 2, name: 'Rent' }, amount: 2000, referenceDate: '2026-01-01' },
+			],
+		}),
+	],
+	periods,
+	'Europe/Zurich',
+	1,
+);
+const taggedGroups = spendingByTag(tagged.budgetContributions, [
+	{ id: 11, name: 'Essential', color: '#112233', budgetIds: [1, 2] },
+	{ id: 12, name: 'Variable', color: '#223344', budgetIds: [] },
+]);
+assert.deepEqual(taggedGroups.months[0].amounts, { 'tag:11': 10000, 'tag:12': 12000 });
+assert.deepEqual(taggedGroups.months[1].amounts, { 'tag:11': 1000 });
+assert.equal(
+	tagged.budgetMonths[0].expense,
+	14000,
+	'transaction tags do not change the unique expense',
+);
+
+assert.deepEqual(spendingByTag([], []).groups, []);
 const manyGroups = [
 	{ id: 'unbudgeted' },
 	...Array.from({ length: 150 }, (_, i) => ({ id: `budget:${i}` })),

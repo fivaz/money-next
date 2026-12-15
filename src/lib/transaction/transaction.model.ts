@@ -5,6 +5,7 @@ import { AccountSchema } from '@/lib/account/account.model';
 
 const TransactionSchema = z.object({
 	id: z.number().int(),
+	tagIds: z.array(z.number().int()).optional(),
 	description: z.string(),
 	amount: z.number(),
 	date: z.string().datetime(),

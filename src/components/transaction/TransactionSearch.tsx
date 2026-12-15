@@ -2,11 +2,13 @@
 
 import TransactionItem from '@/components/transaction/TransactionItem/TransactionItem';
 import { useTransactionList } from '@/lib/transaction/useTransactionList';
+import { useBudgetTags } from '@/lib/budget-tags/budget-tags.client';
 
 type TransactionProps = {};
 
 export default function TransactionSearch({}: TransactionProps) {
 	const { transactions } = useTransactionList();
+	const { data: tags = [] } = useBudgetTags();
 
 	return (
 		<div className="flex flex-col rounded-lg border border-gray-300 bg-gray-100 dark:border-gray-600 dark:bg-gray-800">
@@ -16,6 +18,7 @@ export default function TransactionSearch({}: TransactionProps) {
 						accountId={transaction.account.id}
 						key={transaction.id}
 						transaction={transaction}
+						tags={tags}
 					/>
 				))}
 			</ul>

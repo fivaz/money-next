@@ -11,6 +11,7 @@ import { mutateTransactions } from '@/lib/transaction/transaction.utils-api';
 import { useAsOf } from '@/lib/shared/date.utils.client';
 import { temporaryId } from '@/lib/shared/temporary-id';
 import { useMutationFeedback } from '@/components/MutationFeedback/MutationFeedback';
+import { refreshBudgetTags } from '@/lib/budget-tags/budget-tags.client';
 
 export function useTransactionListActions(
 	initialTransactions: Transaction[],
@@ -69,6 +70,7 @@ export function useTransactionListActions(
 
 			// Let global SWR mutate trigger the rest
 			mutateTransactions(toCreate, asOf, source);
+			void refreshBudgetTags();
 		} catch (err) {
 			console.error('Create failed', err);
 			setTransactions((current) => current.filter((item) => item.id !== tempId));
@@ -88,6 +90,7 @@ export function useTransactionListActions(
 		try {
 			await updateTransactionAction(toUpdate);
 			mutateTransactions(toUpdate, asOf, source);
+			void refreshBudgetTags();
 		} catch (err) {
 			if (previous)
 				setTransactions((current) => {
@@ -110,6 +113,7 @@ export function useTransactionListActions(
 		try {
 			await deleteTransactionAction(toDelete.id);
 			mutateTransactions(toDelete, asOf, source);
+			void refreshBudgetTags();
 		} catch (err) {
 			console.error('Delete failed', err);
 			if (previous)

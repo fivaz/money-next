@@ -32,6 +32,7 @@ export const getEmptyTransactionIn = (
 	return {
 		id: transaction?.id || 0,
 		description: transaction?.description || '',
+		tagIds: transaction?.tagIds ? [...transaction.tagIds] : undefined,
 		amount: transaction?.amount || 0,
 		date: transaction?.date || '',
 		budget: transaction?.budget || null,

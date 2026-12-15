@@ -67,7 +67,7 @@ export default function ManageTagsButton() {
 	const remove = async (tag: BudgetTag) => {
 		const confirmed = await createPrompt({
 			title: `Delete ${tag.name}?`,
-			message: `This removes the tag from ${tag.budgetIds.length} ${tag.budgetIds.length === 1 ? 'budget' : 'budgets'}. Budgets and transactions will remain.`,
+			message: `This removes the tag from ${tag.budgetIds.length} ${tag.budgetIds.length === 1 ? 'budget' : 'budgets'} and ${tag.transactionCount} ${tag.transactionCount === 1 ? 'transaction' : 'transactions'}. Budgets and transactions will remain.`,
 		});
 		if (!confirmed) return;
 		setBusy(true);
@@ -102,7 +102,8 @@ export default function ManageTagsButton() {
 					</Button>
 				</DialogTitle>
 				<p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-					Create tags to group budgets in Overview. Changes apply to every budget using the tag.
+					Create tags to group budgets and transactions in Overview. Changes apply wherever the tag
+					is used.
 				</p>
 				<div className="mt-4 max-h-56 overflow-y-auto">
 					{loadError ? (
@@ -128,7 +129,9 @@ export default function ManageTagsButton() {
 								/>
 								<span className="min-w-0 flex-1 truncate text-sm font-semibold">{tag.name}</span>
 								<span className="text-xs text-slate-500">
-									{tag.budgetIds.length} {tag.budgetIds.length === 1 ? 'budget' : 'budgets'}
+									{tag.budgetIds.length} {tag.budgetIds.length === 1 ? 'budget' : 'budgets'} ·{' '}
+									{tag.transactionCount}{' '}
+									{tag.transactionCount === 1 ? 'transaction' : 'transactions'}
 								</span>
 								<Button
 									type="button"

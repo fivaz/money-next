@@ -21,6 +21,7 @@ import BudgetAndPaidSection from '@/components/transaction/transaction-form/Budg
 import DateInput from '@/components/transaction/transaction-form/DateInput';
 import { validateSplit } from '@/lib/transaction/split.utils';
 import { useMutationFeedback } from '@/components/MutationFeedback/MutationFeedback';
+import TransactionTagsSection from './TransactionTagsSection';
 
 type TransactionFormProps = {
 	transactionIn: TransactionIn;
@@ -122,6 +123,13 @@ export default function TransactionForm({
 				<AccountsSection transactionIn={transactionIn} setTransactionIn={setTransactionIn} />
 
 				<BudgetAndPaidSection transactionIn={transactionIn} setTransactionIn={setTransactionIn} />
+
+				{isOpen && (
+					<TransactionTagsSection
+						transactionIn={transactionIn}
+						setTransactionIn={setTransactionIn}
+					/>
+				)}
 
 				<div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
 					{!transactionIn.splitEnabled && (

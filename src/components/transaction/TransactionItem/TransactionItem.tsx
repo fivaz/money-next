@@ -3,6 +3,7 @@
 import { formatChf } from '@/lib/shared/utils';
 
 import { Transaction } from '@/lib/transaction/transaction.model';
+import type { BudgetTag } from '@/lib/budget-tags/budget-tags.model';
 import { ArrowLeftRightIcon, CalendarFoldIcon, PencilIcon } from 'lucide-react';
 import TransactionFormButton from '@/components/transaction/transaction-form/TransactionFormButton';
 import {
@@ -19,6 +20,7 @@ type TransactionItemProps = {
 	accountId?: number;
 	budgetId?: number;
 	transaction: Transaction;
+	tags: BudgetTag[];
 	part?: NonNullable<Transaction['allocations']>[number];
 };
 
@@ -26,6 +28,7 @@ const currency = formatChf;
 
 export default function TransactionItem({
 	transaction,
+	tags,
 	accountId = transaction.account.id,
 	budgetId,
 	part,
@@ -74,6 +77,17 @@ export default function TransactionItem({
 								? `Split into ${children.length}`
 								: (selectedBudget?.name ?? 'No budget')}
 						</span>
+						{tags
+							.filter((tag) => transaction.tagIds?.includes(tag.id))
+							.map((tag) => (
+								<span
+									key={tag.id}
+									className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300"
+								>
+									<span className="size-2 rounded-full" style={{ backgroundColor: tag.color }} />
+									{tag.name}
+								</span>
+							))}
 						{!transaction.isPaid && (
 							<span className="rounded-md bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
 								Unpaid

@@ -166,3 +166,29 @@ test('budget totals sum only children in the selected month', () => {
 	assert.equal(splitBudgetAmount(tx, parts, 1, '2026-02-01'), 0);
 	assert.equal(splitBudgetAmount({ ...tx, amount: 12000 }, parts, 1, '2026-03-01'), 4000);
 });
+
+test('transaction tags survive opening and submitting both single and split forms', () => {
+	const transaction = {
+		id: 4,
+		amount: -3000,
+		account: { id: 1 },
+		budget: { id: 2 },
+		tagIds: [7, 9],
+	};
+	const form = getEmptyTransactionIn(transaction, [transaction.account]);
+	assert.deepEqual(form.tagIds, [7, 9]);
+	assert.notEqual(form.tagIds, transaction.tagIds);
+	assert.deepEqual(getTransactionFromIn(form).tagIds, [7, 9]);
+	assert.deepEqual(
+		getTransactionFromIn({
+			...form,
+			splitEnabled: true,
+			allocations: [part(2, 2000), part(3, 1000)],
+		}).tagIds,
+		[7, 9],
+	);
+	assert.equal(
+		getTransactionFromIn(getEmptyTransactionIn(undefined, [transaction.account])).tagIds,
+		undefined,
+	);
+});
