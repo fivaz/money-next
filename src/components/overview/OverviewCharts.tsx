@@ -12,7 +12,7 @@ import {
 	fetchAccountBalanceHistory,
 	fetchCombinedBalanceHistory,
 } from '@/lib/overview/balance-history';
-import { Bar, Doughnut, Line } from 'react-chartjs-2';
+import { Bar, Chart, Doughnut, Line } from 'react-chartjs-2';
 import {
 	ArcElement,
 	BarElement,
@@ -1079,29 +1079,49 @@ export default function OverviewCharts({
 									className="h-72 sm:h-80"
 									style={{ minWidth: Math.max(500, budgetHistoryRange * 65) }}
 								>
-									<Bar
+									<Chart
+										type="bar"
 										data={{
 											labels: budgetHistory.map((item) => monthLabel(item.month)),
 											datasets: [
 												{
 													label: 'Available budget',
+													type: 'bar',
+													order: 1,
 													data: budgetHistory.map((item) => item.available),
 													backgroundColor: '#d97706',
 													borderRadius: 3,
 												},
 												{
 													label: 'Budgeted spending',
+													type: 'bar',
+													order: 1,
 													data: budgetHistory.map((item) => item.spent),
 													backgroundColor: '#94a3b8',
 													borderRadius: 3,
 												},
 												{
 													label: 'Remaining',
+													type: 'bar',
+													order: 1,
 													data: budgetHistory.map((item) => item.remaining),
 													backgroundColor: budgetHistory.map((item) =>
 														item.remaining < 0 ? '#e11d48' : '#0d9488',
 													),
 													borderRadius: 3,
+												},
+												{
+													type: 'line',
+													label: 'Remaining trend',
+													data: budgetHistory.map((item) => item.remaining),
+													borderColor: '#0f766e',
+													backgroundColor: '#0f766e',
+													borderDash: [3, 5],
+													borderWidth: 2,
+													pointRadius: 3,
+													pointBackgroundColor: '#0f766e',
+													tension: 0,
+													order: 0,
 												},
 											],
 										}}
