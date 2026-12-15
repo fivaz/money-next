@@ -27,6 +27,7 @@ import {
 	type Plugin,
 } from 'chart.js';
 import clsx from 'clsx';
+import { PlusIcon, XIcon } from 'lucide-react';
 import {
 	incomeBreakdownForMonth,
 	paidBalanceMovementTotals,
@@ -326,6 +327,7 @@ export default function OverviewCharts({
 	const budgetData = {
 		labels: budgetLabels,
 		datasets: spendingGroups.map((group, index) => ({
+			seriesId: group.id,
 			label:
 				budgetGrouping === 'tag' && group.kind === 'budget' && group.id !== 'budget:unbudgeted'
 					? `${group.name} (budget)`
@@ -633,6 +635,7 @@ export default function OverviewCharts({
 								<Bar
 									key={`${budgetRange}-${budgetGrouping}`}
 									data={budgetData}
+									datasetIdKey="seriesId"
 									options={spendingOptions}
 									aria-label={`Monthly expenses by ${budgetGrouping}`}
 									role="img"
@@ -640,40 +643,58 @@ export default function OverviewCharts({
 							</div>
 						</div>
 						<div
-							className="mt-4 flex flex-wrap gap-x-4 gap-y-2"
+							className="mt-4 flex flex-wrap items-center gap-2"
 							role="group"
-							aria-label="Toggle spending series"
+							aria-label="Spending chart legend"
 						>
 							{spendingGroups.map((group, index) => {
 								const visible = !hiddenSpendingSeries.includes(group.id);
+								const label = budgetData.datasets[index].label;
 								return (
 									<button
 										key={group.id}
 										type="button"
-										aria-pressed={visible}
+										aria-label={`${visible ? 'Hide' : 'Show'} ${label} ${visible ? 'from' : 'in'} the chart`}
+										title={`${visible ? 'Hide' : 'Show'} ${label}`}
 										onClick={() =>
 											setHiddenSpendingSeries((current) =>
-												visible ? [...current, group.id] : current.filter((id) => id !== group.id),
+												current.includes(group.id)
+													? current.filter((id) => id !== group.id)
+													: [...current, group.id],
 											)
 										}
 										className={clsx(
-											'inline-flex items-center gap-1.5 text-sm font-medium',
+											'inline-flex min-h-9 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500',
 											visible
-												? 'text-slate-700 dark:text-slate-200'
-												: 'text-slate-400 line-through dark:text-slate-500',
+												? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+												: 'border-dashed border-slate-300 text-slate-500 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800',
 										)}
 									>
 										<span
-											className="size-3 shrink-0 rounded-full"
+											className={clsx('size-3 shrink-0 rounded-full', !visible && 'opacity-40')}
 											style={{ backgroundColor: seriesColors[index] }}
 										/>
-										{budgetData.datasets[index].label}
+										<span className={clsx(!visible && 'line-through')}>{label}</span>
+										{visible ? (
+											<XIcon className="size-3.5 shrink-0" aria-hidden="true" />
+										) : (
+											<PlusIcon className="size-3.5 shrink-0" aria-hidden="true" />
+										)}
 									</button>
 								);
 							})}
+							{spendingGroups.some((group) => hiddenSpendingSeries.includes(group.id)) && (
+								<button
+									type="button"
+									onClick={() => setHiddenSpendingSeries([])}
+									className="min-h-9 rounded-lg px-2 text-sm font-semibold text-amber-700 underline hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-amber-400"
+								>
+									Show all
+								</button>
+							)}
 						</div>
 						<p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-							Select a label to hide or show its series.
+							Select × to hide a series. Select + to restore it.
 						</p>
 						<details className="mt-4">
 							<summary className="cursor-pointer text-sm font-semibold">Spending figures</summary>
@@ -697,25 +718,31 @@ export default function OverviewCharts({
 										</tr>
 									</thead>
 									<tbody>
-										{spendingGroups.map((group, index) => (
-											<tr key={group.id} className="border-t border-gray-100 dark:border-gray-700">
-												<th scope="row" className="py-2 pr-4 text-left font-medium">
-													<span
-														className="mr-2 inline-block size-3 rounded-full"
-														style={{ backgroundColor: seriesColors[index] }}
-													/>
-													{budgetData.datasets[index].label}
-												</th>
-												{spendingMonths.map((month) => (
-													<td
-														key={month.month}
-														className="px-3 py-2 text-right whitespace-nowrap tabular-nums"
+										{spendingGroups.map(
+											(group, index) =>
+												!hiddenSpendingSeries.includes(group.id) && (
+													<tr
+														key={group.id}
+														className="border-t border-gray-100 dark:border-gray-700"
 													>
-														{currency(month.amounts[group.id] || 0)}
-													</td>
-												))}
-											</tr>
-										))}
+														<th scope="row" className="py-2 pr-4 text-left font-medium">
+															<span
+																className="mr-2 inline-block size-3 rounded-full"
+																style={{ backgroundColor: seriesColors[index] }}
+															/>
+															{budgetData.datasets[index].label}
+														</th>
+														{spendingMonths.map((month) => (
+															<td
+																key={month.month}
+																className="px-3 py-2 text-right whitespace-nowrap tabular-nums"
+															>
+																{currency(month.amounts[group.id] || 0)}
+															</td>
+														))}
+													</tr>
+												),
+										)}
 									</tbody>
 								</table>
 							</div>
