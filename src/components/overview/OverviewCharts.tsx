@@ -39,6 +39,7 @@ import {
 } from '@/lib/overview/overview';
 import type { Account } from '@/lib/account/account.model';
 import type { BudgetTag } from '@/lib/budget-tags/budget-tags.model';
+import { fetchMonthlyBudgetPlans, visiblePlannedBudget } from '@/lib/overview/budget-plans';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
 import IconView from '@/components/icon-picker/IconView';
 import { useActualBalance } from '@/lib/balance/balance.utils';
@@ -71,6 +72,62 @@ const zeroBalanceLine: Plugin<'line'> = {
 		ctx.moveTo(chartArea.left, y);
 		ctx.lineTo(chartArea.right, y);
 		ctx.stroke();
+		ctx.restore();
+	},
+};
+
+const plannedSeriesId = '__planned_budget__';
+
+// The average is dotted; each month's plan is a solid cap linked to its bar.
+const plannedBudgetMarkers: Plugin<'bar'> = {
+	id: 'plannedBudgetMarkers',
+	afterDatasetsDraw(chart) {
+		const { ctx, chartArea, scales } = chart;
+		const dataset = chart.data.datasets.find(
+			(item) => (item as typeof item & { seriesId?: string }).seriesId === plannedSeriesId,
+		);
+		if (!dataset || !chartArea || !scales.x || !scales.y || !dataset.data.length) return;
+		const amounts = dataset.data as number[];
+		const average = amounts.reduce((sum, amount) => sum + amount, 0) / amounts.length;
+		const averageY = scales.y.getPixelForValue(average);
+		ctx.save();
+		ctx.strokeStyle = '#b7791f';
+		ctx.lineWidth = 2;
+		ctx.setLineDash([3, 5]);
+		ctx.beginPath();
+		ctx.moveTo(chartArea.left, averageY);
+		ctx.lineTo(chartArea.right, averageY);
+		ctx.stroke();
+		ctx.setLineDash([]);
+		amounts.forEach((amount, index) => {
+			const x = scales.x.getPixelForValue(index);
+			const y = scales.y.getPixelForValue(amount);
+			const spent = chart.data.datasets.reduce((total, item, datasetIndex) => {
+				if (!chart.isDatasetVisible(datasetIndex)) return total;
+				const value = item.data[index];
+				return total + (typeof value === 'number' ? value : 0);
+			}, 0);
+			const top = scales.y.getPixelForValue(spent);
+			if (y < top - 3) {
+				ctx.strokeStyle = '#475569';
+				ctx.lineWidth = 1;
+				ctx.beginPath();
+				ctx.moveTo(x, top);
+				ctx.lineTo(x, y);
+				ctx.stroke();
+			}
+			// White outline keeps the cap legible on both colored bars and the background.
+			ctx.lineCap = 'round';
+			ctx.strokeStyle = '#ffffff';
+			ctx.lineWidth = 6;
+			ctx.beginPath();
+			ctx.moveTo(x - 11, y);
+			ctx.lineTo(x + 11, y);
+			ctx.stroke();
+			ctx.strokeStyle = '#334155';
+			ctx.lineWidth = 3;
+			ctx.stroke();
+		});
 		ctx.restore();
 	},
 };
@@ -208,6 +265,18 @@ export default function OverviewCharts({
 				? fetchAccountBalanceHistory(scope, dates)
 				: fetchCombinedBalanceHistory(scope, dates),
 	);
+	const planMonths = useMemo(
+		() => periods.slice(-budgetRange).map((period) => period.month),
+		[periods, budgetRange],
+	);
+	const {
+		data: monthlyPlans,
+		error: planError,
+		isLoading: planLoading,
+		mutate: retryPlans,
+	} = useSWR(['overview-budget-plans', planMonths] as const, ([, months]) =>
+		fetchMonthlyBudgetPlans(months),
+	);
 	const visibleBudgets = budget.budgetMonths.slice(-budgetRange);
 	const trendLabels = visible.map((item) => monthLabel(item.month));
 	const balanceLabels = visiblePeriods.map((period) => monthLabel(period.month));
@@ -315,31 +384,99 @@ export default function OverviewCharts({
 		],
 	};
 	const tagSpending = spendingByTag(budget.budgetContributions.slice(-budgetRange), tags);
-	const spendingGroups =
-		budgetGrouping === 'budget'
-			? usedCategories.map((category) => ({ ...category, color: '', kind: 'budget' as const }))
-			: tagSpending.groups;
+	const availablePlans = planError ? undefined : monthlyPlans;
+	const allPlannedBudgets = new Map<number, { id: number; name: string }>();
+	for (const month of availablePlans ?? [])
+		for (const item of month.budgets) allPlannedBudgets.set(item.id, item);
+	const groupMap = new Map<
+		string,
+		{ id: string; name: string; color: string; kind: 'tag' | 'budget' }
+	>();
+	if (budgetGrouping === 'budget') {
+		for (const category of usedCategories)
+			groupMap.set(category.id, { ...category, color: '', kind: 'budget' });
+		for (const item of allPlannedBudgets.values()) {
+			const id = String(item.id);
+			if (!groupMap.has(id)) groupMap.set(id, { id, name: item.name, color: '', kind: 'budget' });
+		}
+	} else {
+		for (const group of tagSpending.groups) groupMap.set(group.id, group);
+		for (const tag of tags) {
+			const id = `tag:${tag.id}`;
+			if (!groupMap.has(id) && tag.budgetIds.some((budgetId) => allPlannedBudgets.has(budgetId)))
+				groupMap.set(id, { id, name: tag.name, color: tag.color, kind: 'tag' });
+		}
+		for (const item of allPlannedBudgets.values()) {
+			const id = `budget:${item.id}`;
+			if (!groupMap.has(id) && !tags.some((tag) => tag.budgetIds.includes(item.id)))
+				groupMap.set(id, { id, name: item.name, color: '', kind: 'budget' });
+		}
+	}
+	const spendingGroups = [...groupMap.values()];
 	const spendingMonths =
 		budgetGrouping === 'budget'
 			? visibleBudgets.map((month) => ({ month: month.month, amounts: month.budgets }))
 			: tagSpending.months;
+	const planned = availablePlans
+		? visiblePlannedBudget(availablePlans, tags, budgetGrouping, hiddenSpendingSeries)
+		: null;
 	const seriesColors = distinctSpendingColors(spendingGroups);
 	const budgetData = {
 		labels: budgetLabels,
-		datasets: spendingGroups.map((group, index) => ({
-			seriesId: group.id,
-			label:
-				budgetGrouping === 'tag' && group.kind === 'budget' && group.id !== 'budget:unbudgeted'
-					? `${group.name} (budget)`
-					: group.name,
-			data: spendingMonths.map((month) => month.amounts[group.id] || 0),
-			backgroundColor: seriesColors[index],
-			hidden: hiddenSpendingSeries.includes(group.id),
-			borderColor:
-				group.id === 'unbudgeted' || group.id === 'budget:unbudgeted' ? '#94a3b8' : 'transparent',
-			borderWidth: group.id === 'unbudgeted' || group.id === 'budget:unbudgeted' ? 1 : 0,
-			borderRadius: 3,
-		})),
+		datasets: [
+			...spendingGroups.map((group, index) => ({
+				seriesId: group.id,
+				label:
+					budgetGrouping === 'tag' && group.kind === 'budget' && group.id !== 'budget:unbudgeted'
+						? `${group.name} (budget)`
+						: group.name,
+				data: spendingMonths.map((month) => month.amounts[group.id] || 0),
+				backgroundColor: seriesColors[index],
+				hidden: hiddenSpendingSeries.includes(group.id),
+				borderColor:
+					group.id === 'unbudgeted' || group.id === 'budget:unbudgeted' ? '#94a3b8' : 'transparent',
+				borderWidth: group.id === 'unbudgeted' || group.id === 'budget:unbudgeted' ? 1 : 0,
+				borderRadius: 3,
+			})),
+			...(planned
+				? [
+						{
+							seriesId: plannedSeriesId,
+							label: 'Monthly planned budget',
+							data: planned.amounts,
+							backgroundColor: 'transparent',
+							hidden: true,
+							borderColor: 'transparent',
+							borderWidth: 0,
+							borderRadius: 0,
+						},
+					]
+				: []),
+		],
+	};
+	const plannedSpendingOptions: ChartOptions<'bar'> = {
+		...spendingOptions,
+		plugins: {
+			...spendingOptions.plugins,
+			tooltip: {
+				callbacks: {
+					label: (ctx) => `${ctx.dataset.label}: ${currency(ctx.parsed.y ?? 0)}`,
+					footer: (items) => {
+						const index = items[0]?.dataIndex;
+						return planned && index !== undefined
+							? `Planned budget: ${currency(planned.amounts[index])}`
+							: '';
+					},
+				},
+			},
+		},
+		scales: {
+			...spendingOptions.scales,
+			y: {
+				...spendingOptions.scales?.y,
+				suggestedMax: planned ? Math.max(0, ...planned.amounts) : undefined,
+			},
+		},
 	};
 	const pieMonth = periods[periods.length - 1].month;
 	const breakdown = incomeBreakdownForMonth(pie, pieMonth);
@@ -625,6 +762,23 @@ export default function OverviewCharts({
 					value={budgetRange}
 					onChange={setBudgetRange}
 				/>
+				{planLoading && (
+					<p role="status" className="mt-3 text-sm text-slate-500">
+						Loading planned budgets…
+					</p>
+				)}
+				{planError && (
+					<p role="alert" className="mt-3 text-sm text-red-600">
+						Could not load planned budgets.{' '}
+						<button
+							type="button"
+							className="font-semibold underline"
+							onClick={() => void retryPlans()}
+						>
+							Retry
+						</button>
+					</p>
+				)}
 				{spendingGroups.length ? (
 					<>
 						<div className="mt-4 overflow-x-auto">
@@ -636,8 +790,9 @@ export default function OverviewCharts({
 									key={`${budgetRange}-${budgetGrouping}`}
 									data={budgetData}
 									datasetIdKey="seriesId"
-									options={spendingOptions}
-									aria-label={`Monthly expenses by ${budgetGrouping}`}
+									options={plannedSpendingOptions}
+									plugins={[plannedBudgetMarkers]}
+									aria-label={`Monthly expenses and planned budget by ${budgetGrouping}`}
 									role="img"
 								/>
 							</div>
@@ -696,6 +851,30 @@ export default function OverviewCharts({
 						<p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
 							Select × to hide a series. Select + to restore it.
 						</p>
+						{planned && (
+							<div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600 dark:text-slate-300">
+								<span className="inline-flex items-center gap-2">
+									<span
+										className="w-7 border-t-2 border-dotted border-amber-700"
+										aria-hidden="true"
+									/>
+									Average planned: <strong>{currency(planned.average)}</strong>
+								</span>
+								<span className="inline-flex items-center gap-2">
+									<span
+										className="w-5 rounded border-t-[3px] border-slate-700 dark:border-slate-200"
+										aria-hidden="true"
+									/>
+									Monthly planned budget
+								</span>
+							</div>
+						)}
+						{planned && (
+							<p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+								Plans include visible budgets once, before rollover. Budgets are shared across
+								accounts; transaction-only tags have no separate plan.
+							</p>
+						)}
 						<details className="mt-4">
 							<summary className="cursor-pointer text-sm font-semibold">Spending figures</summary>
 							<div className="mt-2 overflow-x-auto">
@@ -718,6 +897,21 @@ export default function OverviewCharts({
 										</tr>
 									</thead>
 									<tbody>
+										{planned && (
+											<tr className="border-t border-gray-100 dark:border-gray-700">
+												<th scope="row" className="py-2 pr-4 text-left font-semibold">
+													Planned budget
+												</th>
+												{spendingMonths.map((month, index) => (
+													<td
+														key={month.month}
+														className="px-3 py-2 text-right whitespace-nowrap tabular-nums"
+													>
+														{currency(planned.amounts[index])}
+													</td>
+												))}
+											</tr>
+										)}
 										{spendingGroups.map(
 											(group, index) =>
 												!hiddenSpendingSeries.includes(group.id) && (

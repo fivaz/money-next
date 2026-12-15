@@ -28,5 +28,9 @@ export const useBudgetTransactions = (budgetId: number, asOf: string) => {
 
 export const mutateBudgets = (_asOf: string) => {
 	// A dated amount can affect every later month, including cached budget selectors.
-	void mutate((key) => typeof key === 'string' && key.startsWith(`/api/${API.BUDGETS}?`));
+	void mutate(
+		(key) =>
+			(typeof key === 'string' && key.startsWith(`/api/${API.BUDGETS}?`)) ||
+			(Array.isArray(key) && key[0] === 'overview-budget-plans'),
+	);
 };
