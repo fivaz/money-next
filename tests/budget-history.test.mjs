@@ -1,5 +1,19 @@
 import assert from 'node:assert/strict';
-import { fetchBudgetHistory } from '../src/lib/overview/budget-history.ts';
+import {
+	cumulativeBudgetRemaining,
+	fetchBudgetHistory,
+} from '../src/lib/overview/budget-history.ts';
+
+assert.deepEqual(
+	cumulativeBudgetRemaining([
+		{ remaining: 10000 },
+		{ remaining: -5000 },
+		{ remaining: -8000 },
+		{ remaining: 0 },
+	]),
+	[10000, 5000, -3000, -3000],
+);
+assert.deepEqual(cumulativeBudgetRemaining([]), []);
 
 const responses = {
 	'2026-01-31': {

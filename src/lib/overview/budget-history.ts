@@ -5,6 +5,14 @@ export type BudgetHistoryMonth = {
 	remaining: number;
 };
 
+/** Sum each displayed month's remaining amount, starting at the selected range. */
+export function cumulativeBudgetRemaining(
+	months: readonly Pick<BudgetHistoryMonth, 'remaining'>[],
+) {
+	let total = 0;
+	return months.map(({ remaining }) => (total += remaining));
+}
+
 /** Use the same all-account totals as the Budgets page, including rollover. */
 export async function fetchBudgetHistory(
 	dates: readonly string[],

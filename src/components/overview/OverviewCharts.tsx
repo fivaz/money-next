@@ -40,7 +40,7 @@ import {
 import type { Account } from '@/lib/account/account.model';
 import type { BudgetTag } from '@/lib/budget-tags/budget-tags.model';
 import { fetchMonthlyBudgetPlans, visiblePlannedBudget } from '@/lib/overview/budget-plans';
-import { fetchBudgetHistory } from '@/lib/overview/budget-history';
+import { cumulativeBudgetRemaining, fetchBudgetHistory } from '@/lib/overview/budget-history';
 import { Listbox, ListboxOption } from '@/components/base/listbox';
 import IconView from '@/components/icon-picker/IconView';
 import { useActualBalance } from '@/lib/balance/balance.utils';
@@ -247,6 +247,7 @@ export default function OverviewCharts({
 	} = useSWR(['overview-budget-history', budgetHistoryDates] as const, ([, dates]) =>
 		fetchBudgetHistory(dates),
 	);
+	const cumulativeRemaining = cumulativeBudgetRemaining(budgetHistory ?? []);
 	const visiblePeriods = useMemo(() => periods.slice(-balanceRange), [periods, balanceRange]);
 	const balanceMovements = useMemo(
 		() =>
@@ -1049,7 +1050,9 @@ export default function OverviewCharts({
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
 					Available budget including rollover, minus paid budgeted spending across all accounts.
-					Each point covers the whole month, as on the Budgets page.
+					Each point covers the whole month, as on the Budgets page. The dotted line adds the monthly
+					remaining amounts across the selected range, including any rollover already present in those
+					amounts.
 				</p>
 				<ChartRangeControl
 					label="Budget remaining time range"
@@ -1112,8 +1115,8 @@ export default function OverviewCharts({
 												},
 												{
 													type: 'line',
-													label: 'Remaining trend',
-													data: budgetHistory.map((item) => item.remaining),
+													label: 'Cumulative remaining',
+													data: cumulativeRemaining,
 													borderColor: '#0f766e',
 													backgroundColor: '#0f766e',
 													borderDash: [3, 5],
@@ -1167,10 +1170,11 @@ export default function OverviewCharts({
 												<th>Available</th>
 												<th>Spent</th>
 												<th>Remaining</th>
+												<th>Cumulative remaining</th>
 											</tr>
 										</thead>
 										<tbody>
-											{budgetHistory.map((item) => (
+											{budgetHistory.map((item, index) => (
 												<tr
 													key={item.month}
 													className="border-t border-gray-100 dark:border-gray-700"
@@ -1181,6 +1185,7 @@ export default function OverviewCharts({
 													<td className="py-2 pr-4">{currency(item.available)}</td>
 													<td className="py-2 pr-4">{currency(item.spent)}</td>
 													<td className="py-2">{currency(item.remaining)}</td>
+													<td className="py-2 pl-4">{currency(cumulativeRemaining[index])}</td>
 												</tr>
 											))}
 										</tbody>
