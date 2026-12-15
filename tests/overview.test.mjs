@@ -4,6 +4,7 @@ import {
 	summarizeMonths,
 	incomeBreakdown,
 	incomeBreakdownForMonth,
+	paidBalanceMovementTotals,
 } from '../src/lib/overview/overview.ts';
 import {
 	fetchAccountBalanceHistory,
@@ -228,3 +229,34 @@ await assert.rejects(
 	fetchCombinedBalanceHistory([1, 2], ['2024-01-31'], async () => ({ ok: false })),
 );
 console.log('PASS combined accounts, internal transfers and summed balances');
+
+// The account balance panel counts paid cash movements in the selected range, not budget reference dates.
+const panelInput = [
+	...input,
+	transaction({ amount: -7000, date: '2024-03-05T12:00:00Z', isPaid: false }),
+	transaction({ amount: 50000, date: '2024-03-09T12:00:00Z' }), // after the selected cutoff
+];
+assert.deepEqual(paidBalanceMovementTotals(panelInput, periods, 'Europe/Zurich', 1), {
+	incoming: 10000,
+	outgoing: 11499,
+});
+assert.deepEqual(paidBalanceMovementTotals(panelInput, periods.slice(-1), 'Europe/Zurich', 1), {
+	incoming: 0,
+	outgoing: 1499,
+});
+assert.deepEqual(paidBalanceMovementTotals(panelInput, periods, 'Europe/Zurich', 2), {
+	incoming: 8000,
+	outgoing: 700,
+});
+assert.deepEqual(
+	paidBalanceMovementTotals(allInput, overviewMonths('2024-03-31', 1), 'UTC', undefined, [1, 2]),
+	{
+		incoming: 12000,
+		outgoing: 4000,
+	},
+);
+assert.deepEqual(paidBalanceMovementTotals([selfTransfer], periods, 'UTC', 1), {
+	incoming: 0,
+	outgoing: 0,
+});
+console.log('PASS paid incoming and outgoing totals for selected periods and accounts');

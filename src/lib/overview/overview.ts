@@ -157,6 +157,30 @@ export function summarizeMonths(
 	};
 }
 
+/** Paid cash movements through the visible period, matching the dated account balance. */
+export function paidBalanceMovementTotals(
+	transactions: OverviewTransaction[],
+	periods: OverviewPeriod[],
+	timezone: string,
+	accountId?: number,
+	combinedAccountIds?: readonly number[],
+): { incoming: number; outgoing: number } {
+	const { months } = summarizeMonths(
+		transactions.filter((transaction) => transaction.isPaid),
+		periods,
+		timezone,
+		accountId,
+		combinedAccountIds,
+	);
+	return months.reduce(
+		(totals, month) => ({
+			incoming: totals.incoming + month.income,
+			outgoing: totals.outgoing + month.expense,
+		}),
+		{ incoming: 0, outgoing: 0 },
+	);
+}
+
 function occursInPeriod(
 	transaction: OverviewTransaction,
 	month: string,

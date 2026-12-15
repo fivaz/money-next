@@ -29,6 +29,7 @@ import {
 import clsx from 'clsx';
 import {
 	incomeBreakdownForMonth,
+	paidBalanceMovementTotals,
 	distinctSpendingColors,
 	spendingByTag,
 	summarizeMonths,
@@ -93,6 +94,13 @@ const monthLabel = (month: string) =>
 	new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
 		new Date(`${month}-01T00:00:00Z`),
 	);
+const dateLabel = (date: string) =>
+	new Intl.DateTimeFormat('en', {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		timeZone: 'UTC',
+	}).format(new Date(`${date}T00:00:00Z`));
 const card =
 	'rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_16px_#1f293708] dark:border-slate-700 dark:bg-[#1e2a38]';
 
@@ -165,7 +173,18 @@ export default function OverviewCharts({
 		[transactions, periods, timezone, selectedPie, accountIds],
 	);
 	const visible = trend.months.slice(-trendRange);
-	const visiblePeriods = periods.slice(-balanceRange);
+	const visiblePeriods = useMemo(() => periods.slice(-balanceRange), [periods, balanceRange]);
+	const balanceMovements = useMemo(
+		() =>
+			paidBalanceMovementTotals(
+				selectedBalance === null ? [] : transactions,
+				visiblePeriods,
+				timezone,
+				typeof selectedBalance === 'number' ? selectedBalance : undefined,
+				selectedBalance === 'all' ? accountIds : undefined,
+			),
+		[transactions, visiblePeriods, timezone, selectedBalance, accountIds],
+	);
 	const {
 		data: balances,
 		error: balanceError,
@@ -467,6 +486,30 @@ export default function OverviewCharts({
 					value={balanceRange}
 					onChange={setBalanceRange}
 				/>
+				{selectedBalance !== null && (
+					<div className="mt-5">
+						<p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+							Paid movements · {dateLabel(`${visiblePeriods[0].month}-01`)} –{' '}
+							{dateLabel(visiblePeriods[visiblePeriods.length - 1].cutoff)}
+						</p>
+						<div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/40">
+							{[
+								['Incoming', balanceMovements.incoming],
+								['Outgoing', balanceMovements.outgoing],
+							].map(([label, value]) => (
+								<div
+									key={label}
+									className="border-slate-200 p-3 not-last:border-r dark:border-slate-700"
+								>
+									<p className="text-xs font-medium text-slate-500">{label}</p>
+									<p className="mt-1 font-semibold text-slate-900 tabular-nums dark:text-white">
+										{currency(Number(value))}
+									</p>
+								</div>
+							))}
+						</div>
+					</div>
+				)}
 				{selectedBalance !== null && balanceLoading ? (
 					<div role="status" aria-label="Loading account balance history">
 						<ChartPlaceholder className="h-72 sm:h-80" />
