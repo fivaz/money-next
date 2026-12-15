@@ -24,6 +24,7 @@ import {
 	PointElement,
 	Tooltip,
 	type ChartOptions,
+	type Plugin,
 } from 'chart.js';
 import clsx from 'clsx';
 import {
@@ -51,6 +52,26 @@ ChartJS.register(
 	PointElement,
 	Tooltip,
 );
+
+// Draw across the whole plot even when the selected range has only one month.
+const zeroBalanceLine: Plugin<'line'> = {
+	id: 'zeroBalanceLine',
+	beforeDatasetsDraw(chart) {
+		const { ctx, chartArea, scales } = chart;
+		if (!chartArea || !scales.y) return;
+		const y = scales.y.getPixelForValue(0);
+		if (y < chartArea.top || y > chartArea.bottom) return;
+		ctx.save();
+		ctx.strokeStyle = '#d6a338';
+		ctx.lineWidth = 1.5;
+		ctx.setLineDash([3, 4]);
+		ctx.beginPath();
+		ctx.moveTo(chartArea.left, y);
+		ctx.lineTo(chartArea.right, y);
+		ctx.stroke();
+		ctx.restore();
+	},
+};
 
 const ranges = [1, 3, 6, 12] as const;
 const palette = [
@@ -198,6 +219,16 @@ export default function OverviewCharts({
 			y: {
 				ticks: { callback: (value) => currency(Number(value)) },
 				grid: { color: 'rgba(148,163,184,0.14)' },
+			},
+		},
+	};
+	const balanceOptions: ChartOptions<'line'> = {
+		...commonOptions,
+		scales: {
+			...commonOptions.scales,
+			y: {
+				...commonOptions.scales?.y,
+				beginAtZero: true,
 			},
 		},
 	};
@@ -429,7 +460,8 @@ export default function OverviewCharts({
 					Account balance over time
 				</h2>
 				<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-					Paid balance at the end of each month, and on the selected date for the latest month.
+					Paid balance at the end of each month, and on the selected date for the latest month. The
+					dotted line marks CHF 0.
 				</p>
 				<ChartRangeControl
 					label="Account balance time range"
@@ -445,7 +477,8 @@ export default function OverviewCharts({
 						<Line
 							key={balanceRange}
 							data={balanceData}
-							options={commonOptions}
+							options={balanceOptions}
+							plugins={[zeroBalanceLine]}
 							aria-label="Account balance by month"
 							role="img"
 						/>
