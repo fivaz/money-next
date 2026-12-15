@@ -53,6 +53,21 @@ const input = [
 	transaction({ amount: 501, date: '2024-03-15T12:00:00Z', budget, referenceDate: '2024-02-15' }),
 ];
 const result = summarizeMonths(input, periods, 'Europe/Zurich', 1);
+assert.deepEqual(result.activeMonths, ['2024-01', '2024-02', '2024-03']);
+
+// Monthly figures show active months across the full year independently of the chart range.
+// Net-zero activity still counts, while a different account and future transactions do not.
+const yearPeriods = overviewMonths('2024-12-15');
+const annualActivity = summarizeMonths([
+	transaction({ amount: 100, date: '2024-01-10T12:00:00Z' }),
+	transaction({ amount: -100, date: '2024-01-10T13:00:00Z' }),
+	transaction({ amount: -50, date: '2024-06-05T12:00:00Z' }),
+	transaction({ amount: -50, date: '2024-08-05T12:00:00Z', account: { id: 2 } }),
+	transaction({ amount: -50, date: '2024-12-20T12:00:00Z' }),
+], yearPeriods, 'UTC', 1);
+assert.deepEqual(annualActivity.activeMonths, ['2024-01', '2024-06']);
+assert.equal(annualActivity.months[0].delta, 0);
+assert.deepEqual(summarizeMonths([], yearPeriods, 'UTC', 1).activeMonths, []);
 assert.deepEqual(
 	result.months.map(({ income, expense, delta }) => ({ income, expense, delta })),
 	[

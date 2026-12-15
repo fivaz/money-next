@@ -42,6 +42,7 @@ export function summarizeMonths(
 	combinedAccountIds?: readonly number[],
 ): {
 	months: OverviewMonth[];
+	activeMonths: string[];
 	budgetMonths: OverviewMonth[];
 	categories: BudgetCategory[];
 	budgetContributions: MonthlyBudgetContributions[];
@@ -76,15 +77,19 @@ export function summarizeMonths(
 			? Math.abs(transaction.amount)
 			: -Math.abs(transaction.amount);
 	};
+	const activeMonths: string[] = [];
 	const months = periods.map(({ month, cutoff }) => {
 		let income = 0,
-			expense = 0;
+			expense = 0,
+			hasTransactions = false;
 		for (const transaction of eligible) {
 			if (!occursInPeriod(transaction, month, cutoff, dates.get(transaction)!)) continue;
+			hasTransactions = true;
 			const amount = amountForAccount(transaction);
 			if (amount > 0) income += amount;
 			if (amount < 0) expense -= amount;
 		}
+		if (hasTransactions) activeMonths.push(month);
 		return { month, income, expense, delta: income - expense, budgets: {} };
 	});
 	const budgetContributions: MonthlyBudgetContributions[] = [];
@@ -151,6 +156,7 @@ export function summarizeMonths(
 	});
 	return {
 		months,
+		activeMonths,
 		budgetMonths,
 		categories: [...categories].map(([id, name]) => ({ id, name })),
 		budgetContributions,

@@ -231,6 +231,7 @@ export default function OverviewCharts({
 		[transactions, periods, timezone, selectedPie, accountIds],
 	);
 	const visible = trend.months.slice(-trendRange);
+	const monthlyFigures = trend.months.filter((month) => trend.activeMonths.includes(month.month));
 	const visiblePeriods = useMemo(() => periods.slice(-balanceRange), [periods, balanceRange]);
 	const balanceMovements = useMemo(
 		() =>
@@ -1025,6 +1026,15 @@ export default function OverviewCharts({
 				<summary className="cursor-pointer font-semibold text-gray-900 dark:text-white">
 					Monthly figures
 				</summary>
+				<p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+					Months with activity in the last 12 months, for the account selected in the cash-flow
+					chart.
+				</p>
+				{monthlyFigures.length === 0 && (
+					<p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+						No transactions in this period.
+					</p>
+				)}
 				<div className="mt-4 overflow-x-auto">
 					<table className="w-full text-left text-sm">
 						<caption className="sr-only">Income, expenses and delta per month</caption>
@@ -1037,7 +1047,7 @@ export default function OverviewCharts({
 							</tr>
 						</thead>
 						<tbody>
-							{visible.map((month) => (
+							{monthlyFigures.map((month) => (
 								<tr key={month.month} className="border-t border-gray-100 dark:border-gray-700">
 									<th scope="row" className="py-2 pr-4 font-medium">
 										{monthLabel(month.month)}
